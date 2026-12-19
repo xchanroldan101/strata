@@ -335,7 +335,7 @@ var S={mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,rea
 var sheet=null,opener=null,toastT=null,undo=null;
 
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
-function lsSet(){try{localStorage.setItem(LS,JSON.stringify({docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,group:S.group}))}catch(e){}}
+function lsSet(){try{localStorage.setItem(LS,JSON.stringify({docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group}))}catch(e){}}
 
 /* ---------- formatting ---------- */
 var nfc={},dgc={};
@@ -500,7 +500,7 @@ function dropDoc(id){
 }
 function savePrefs(){
   lsSet();
-  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:S.auto!==false,group:S.group!==false}).catch(onWriteErr);
+  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,group:S.group!==false}).catch(onWriteErr);
   return Promise.resolve();
 }
 function savePrices(rec,quiet){
@@ -750,12 +750,12 @@ function pwaOn(){return !!document.querySelector('link[rel="manifest"]')&&(locat
 function footer(){
   if(OFFLINE)return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+installNote()
    +'<p>Your portfolios are saved in this browser only. <button type="button" class="link" data-act="export">Export a backup</button> · <button type="button" class="link" data-act="import">Import a backup</button></p>'
-   +'<p>Refresh prices asks Hyperliquid, OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT or USDC and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Hyperliquid\'s 24/7 markets, then Binance\'s, priced per troy ounce, and so do oil and any US stock that either lists. Only tickers are sent, never your amounts. Anything else keeps the values you last typed.</p>'
+   +'<p>Refresh prices asks Hyperliquid, OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT or USDC and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Hyperliquid\'s 24/7 markets, then Binance\'s, priced per troy ounce, and so do oil and any US stock that either lists. Whatever they do not list, such as Philippine stocks and most funds, goes through Strata\'s own small price relay, which reads Yahoo Finance and sees only the tickers. A coin that is not in the app\'s built-in list is found by its ticker with a CoinGecko search. Only tickers are sent, never your amounts. Anything else keeps the values you last typed. Philippine stocks are quoted in pesos and converted at the saved exchange rate; for a stock on another market, type its Yahoo ticker with the market ending, such as VOD.L.</p>'
    +lockNote()
    +'<p>Values are for tracking only and are not financial advice, and prices can be late or wrong. Strata does not buy, sell, hold or move any money or crypto. <a class="link" href="privacy.html">Privacy and terms</a></p>';
   var mode=S.mode==='cloud'?'Your portfolios are saved privately to your account. Anyone else who opens this page sees only their own.'
     :S.mode==='local'?'Your portfolios are saved on this device only.':'';
-  var disp='Values are for tracking only and are not financial advice.'+(S.psample?' Refresh prices, and the auto refresh every 30 seconds, send your ticker symbols, not amounts, to a web search for anything CoinGecko does not price, which uses a little of your Claude usage each time. Prices can differ a little from your broker.':'');
+  var disp='Values are for tracking only and are not financial advice.'+(S.psample?' Refresh prices sends your ticker symbols, not amounts, to a web search for anything CoinGecko does not price, which uses a little of your Claude usage each time. Auto refresh is off until you turn it on, and then does the same every 30 seconds. Prices can differ a little from your broker.':'');
   return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+(mode?'<p>'+esc(mode)+'</p>':'')+'<p>'+esc(disp)+'</p>';
 }
 function render(){
@@ -1387,15 +1387,35 @@ function liveHyperTrad(items){
     });
   }).then(function(){if(!ok&&bad)throw {code:'network'};return out});
 }
+/* a coin that is not in the built-in list is found by its ticker with CoinGecko's own search */
+function geckoResolve(sym){
+  var tried=S.gkTry||(S.gkTry={});
+  if(tried[sym]&&Date.now()-tried[sym]<6e5)return Promise.resolve(null);
+  return fetchJson('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(sym)).then(function(j){
+    tried[sym]=Date.now();
+    var c=(j&&Array.isArray(j.coins)?j.coins:[]).filter(function(x){return x&&String(x.symbol||'').toUpperCase()===sym&&/^[a-z0-9-]{1,100}$/.test(String(x.id))});
+    if(!c.length)return null;
+    function rk(x){return fin(x.market_cap_rank)&&x.market_cap_rank>0?x.market_cap_rank:1e9}
+    c.sort(function(a,b){return rk(a)-rk(b)});
+    if(c.length===1||(rk(c[0])<1e9&&rk(c[1])>=rk(c[0])*2))return String(c[0].id);
+    return null;
+  },function(){return null});
+}
 function liveGecko(syms){
-  var ids={},list=[],known=(S.prices&&S.prices.ids)||{};
-  syms.forEach(function(s){var id=known[s]||CGID[s];if(id&&/^[a-z0-9-]{1,100}$/.test(id)){ids[id]=s;list.push(id)}});
-  if(!list.length)return Promise.resolve({});
-  return fetchJson('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(list.join(','))+'&vs_currencies=usd&include_last_updated_at=true').then(function(j){
-    if(!j||typeof j!=='object')throw {code:'bad_response'};
-    var out={};
-    list.forEach(function(id){var q=j[id],v=q?+q.usd:NaN,t=q?+q.last_updated_at*1000:NaN;if(fin(v)&&v>0)out[ids[id]]={v:v,t:(fin(t)&&t>0&&t<=Date.now()+3e5)?new Date(t).toISOString():null}});
-    return out;
+  var known=(S.prices&&S.prices.ids)||{},gk=S.gkIds||(S.gkIds={}),unknown=[];
+  syms.forEach(function(s){if(!(known[s]||gk[s]||CGID[s]))unknown.push(s)});
+  var chain=Promise.resolve();
+  unknown.slice(0,6).forEach(function(s){chain=chain.then(function(){return geckoResolve(s).then(function(id){if(id)gk[s]=id})})});
+  return chain.then(function(){
+    var ids={},list=[];
+    syms.forEach(function(s){var id=known[s]||gk[s]||CGID[s];if(id&&/^[a-z0-9-]{1,100}$/.test(id)){ids[id]=s;list.push(id)}});
+    if(!list.length)return {};
+    return fetchJson('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(list.join(','))+'&vs_currencies=usd&include_last_updated_at=true').then(function(j){
+      if(!j||typeof j!=='object')throw {code:'bad_response'};
+      var out={};
+      list.forEach(function(id){var q=j[id],v=q?+q.usd:NaN,t=q?+q.last_updated_at*1000:NaN;if(fin(v)&&v>0)out[ids[id]]={v:v,t:(fin(t)&&t>0&&t<=Date.now()+3e5)?new Date(t).toISOString():null}});
+      return out;
+    });
   });
 }
 /* Gold, silver, oil and US stocks: Binance's 24/7 contracts, one price list, matched by symbol. Gold falls back to gold tokens (1 token = 1 troy oz). */
@@ -1413,7 +1433,7 @@ function binanceContracts(){
   });
 }
 /* stocks, gold, silver, oil: Hyperliquid first, then Binance's contracts, then gold tokens on Binance and MEXC (1 token = 1 troy oz) */
-function liveTradFi(items){
+function liveTradFiX(items){
   return liveHyperTrad(items).then(function(o){return o},function(){return null}).then(function(hq){
     var out={};
     items.forEach(function(i){if(hq&&hq[i.sym])out[i.sym]=hq[i.sym]});
@@ -1441,6 +1461,17 @@ function liveTradFi(items){
         return liveMexc(toks).then(function(sp){fill(sp,'MEXC');return out},function(){return out});
       });
     });
+  });
+}
+function liveTradFi(items,auto){
+  var ex=items.filter(function(i){return !isPse(i)});
+  return (ex.length?liveTradFiX(ex):Promise.resolve({})).then(function(o){return {o:o,e:null}},function(e){return {o:{},e:e}}).then(function(r){
+    var left=items.filter(function(i){return !r.o[i.sym]&&yahooSym(i)});
+    if(!RELAY||!left.length){if(r.e)throw r.e;return r.o}
+    return liveRelay(left,auto).then(function(t){
+      left.forEach(function(i){if(t[i.sym])r.o[i.sym]=t[i.sym]});
+      return r.o;
+    },function(e){if(r.e&&!Object.keys(r.o).length)throw r.e;return r.o});
   });
 }
 function liveFx(codes){
@@ -1479,11 +1510,11 @@ function liveLookup(rest,codes,auto){
     });
     return p;
   }
-  var trad=rest.filter(function(i){return (i.cls==='commodity'||i.cls==='stock'||i.cls==='fund')&&/^[A-Z0-9]{1,20}$/.test(i.sym)&&!(auto&&miss[i.sym]&&now-miss[i.sym]<6e5)});
+  var trad=rest.filter(function(i){return (i.cls==='commodity'||i.cls==='stock'||i.cls==='fund')&&/^[A-Z0-9][A-Z0-9.\-]{0,19}$/.test(i.sym)&&!(auto&&miss[i.sym]&&now-miss[i.sym]<6e5)});
   return pass(false).then(function(){if(missing().some(function(s){return pref[s]}))return pass(true)}).then(function(){
     if(!trad.length)return;
     tried++;
-    return liveTradFi(trad).then(function(tbl){
+    return liveTradFi(trad,auto).then(function(tbl){
       trad.forEach(function(i){
         var q=tbl[i.sym];
         if(q){out.prices[i.sym]=q.v;out.src[i.sym]=q.src||'Binance';if(q.t)out.at[i.sym]=q.t}
@@ -1495,7 +1526,51 @@ function liveLookup(rest,codes,auto){
     return codes.length?liveFx(codes).then(function(fx){out.fx=fx},function(){failed++;tried++}):null;
   }).then(function(){
     if(tried&&failed===tried)throw {code:'network'};
+    out.ids=S.gkIds||{};
     return out;
+  });
+}
+
+/* ---------- price relay: stocks, funds and commodities the exchanges do not list (Philippine stocks, most funds) ---------- */
+var RELAY=typeof window.STRATA_RELAY==='string'?window.STRATA_RELAY:'https://strata-prices.xchanroldan101.workers.dev';
+function pseSet(){
+  if(S.pseS)return S.pseS;var o={};
+  (SYMS.stock||[]).forEach(function(e){if(/\(PSE\)$/.test(e[1]))o[e[0]]=1});
+  return (S.pseS=o);
+}
+function isPse(i){return i.cls==='stock'&&(!!pseSet()[i.sym]||/\.PS$/.test(i.sym))}
+var YCOM={XAU:'GC=F',GOLD:'GC=F',XAG:'SI=F',SILVER:'SI=F',XPT:'PL=F',PLATINUM:'PL=F',XPD:'PA=F',PALLADIUM:'PA=F',WTI:'CL=F',CL:'CL=F',OIL:'CL=F',CRUDE:'CL=F',BRENT:'BZ=F',BZ:'BZ=F',NATGAS:'NG=F',NG:'NG=F'};
+function yahooSym(i){
+  if(i.cls==='commodity')return YCOM[i.sym]||null;
+  if(i.cls==='stock'&&pseSet()[i.sym])return i.sym+'.PS';
+  return /^[A-Z0-9][A-Z0-9.\-]{0,13}$/.test(i.sym)?i.sym:null;
+}
+function liveRelay(items,auto){
+  if(!RELAY)return Promise.resolve({});
+  var cache=S.relayC||(S.relayC={}),now=Date.now(),ys={},ask=[],out={};
+  items.forEach(function(i){
+    var y=yahooSym(i);if(!y)return;ys[i.sym]=y;
+    var c=cache[y];
+    if(auto&&c&&now-c.at<12e4){if(c.q)out[i.sym]=c.q}
+    else if(ask.indexOf(y)<0)ask.push(y);
+  });
+  if(!ask.length)return Promise.resolve(out);
+  return fetchJson(RELAY+'/?s='+ask.map(encodeURIComponent).join(','),15000).then(function(j){
+    var qs=j&&j.ok&&j.quotes&&typeof j.quotes==='object'?j.quotes:null;
+    if(!qs)throw {code:'bad_response'};
+    var need={};
+    ask.forEach(function(y){var q=qs[y],c=q?String(q.currency):'';if(/^[A-Z]{3}$/.test(c)&&c!=='USD'&&rate(c)===null)need[c]=1});
+    var codes=Object.keys(need);
+    return (codes.length?liveFx(codes).then(function(f){return f},function(){return {}}):Promise.resolve({})).then(function(fx){
+      ask.forEach(function(y){
+        var q=qs[y],v=q?+q.price:NaN,c=q?String(q.currency):'';
+        var r=c==='USD'?1:(/^[A-Z]{3}$/.test(c)?(rate(c)!==null?rate(c):(fx[c]||null)):null);
+        var t=q&&q.t&&!isNaN(Date.parse(q.t))&&Date.parse(q.t)<=now+3e5?new Date(Date.parse(q.t)).toISOString():null;
+        cache[y]={at:now,q:(fin(v)&&v>0&&r)?{v:v/r,t:t,src:q.src==='Stooq'?'Stooq':'Yahoo'}:null};
+      });
+      items.forEach(function(i){var y=ys[i.sym];if(y&&cache[y]&&cache[y].at===now&&cache[y].q)out[i.sym]=cache[y].q});
+      return out;
+    });
   });
 }
 
@@ -1589,7 +1664,7 @@ function cdText(){
   if(S.nextAt)return Math.max(0,Math.ceil((S.nextAt-Date.now())/1000))+'s';
   return Math.round(AUTO_MS/1000)+'s';
 }
-function autoOn(){return S.auto!==false}
+function autoOn(){return OFFLINE?S.auto!==false:S.auto===true}
 function autoWanted(){return canAuto()&&autoOn()&&S.ready&&!isDemo()&&!S.autoStop&&!document.hidden}
 function autoSchedule(ms){
   clearTimeout(autoT);autoT=null;S.nextAt=0;
@@ -1660,6 +1735,7 @@ function refreshPrices(opts){
     var at=new Date().toISOString(),fxn=0,webN=0;
     if(w){
       var wat=validAt(w.asOf,Date.now())||at,wp=w.prices&&typeof w.prices==='object'?w.prices:{};
+      if(w.ids&&typeof w.ids==='object')Object.keys(w.ids).forEach(function(k){if(/^[A-Z0-9._-]{1,20}$/.test(k)&&/^[a-z0-9-]{1,100}$/.test(String(w.ids[k])))rec.ids[k]=String(w.ids[k])});
       rest.forEach(function(i){
         var v=num(wp[i.sym]);if(v===null||v<=0)return;
         if(ref[i.sym]&&(v/ref[i.sym]>3||v/ref[i.sym]<1/3)){skipped.push(i.sym);return}
@@ -2003,7 +2079,7 @@ function applyPrefs(p){
   if(!p)return;
   if(p.fx&&typeof p.fx==='object'){var fx={USD:1};for(var k in p.fx){if(fin(p.fx[k])&&p.fx[k]>0)fx[k]=p.fx[k]}S.fx=fx}
   if(typeof p.disp==='string'&&/^[A-Z]{3}$/.test(p.disp))S.disp=p.disp;
-  if(typeof p.auto==='boolean')S.auto=p.auto;
+  if(typeof p.auto==='boolean'&&(OFFLINE||p.av===2))S.auto=p.auto;
   if(typeof p.group==='boolean')S.group=p.group;
 }
 function applyPrices(p){
@@ -2011,7 +2087,7 @@ function applyPrices(p){
   var ids={},at={},src={};
   if(p.ids&&typeof p.ids==='object')Object.keys(p.ids).forEach(function(k){if(/^[A-Z0-9._-]{1,20}$/.test(k)&&/^[a-z0-9-]{1,100}$/.test(String(p.ids[k])))ids[k]=String(p.ids[k])});
   if(p.at&&typeof p.at==='object')Object.keys(p.at).forEach(function(k){if(typeof p.at[k]==='string'&&!isNaN(Date.parse(p.at[k])))at[k]=p.at[k]});
-  if(p.src&&typeof p.src==='object')Object.keys(p.src).forEach(function(k){var v=p.src[k];if(v==='CoinGecko'||v==='web search'||v==='OKX'||v==='Binance'||v==='MEXC'||v==='Hyperliquid')src[k]=v});
+  if(p.src&&typeof p.src==='object')Object.keys(p.src).forEach(function(k){var v=p.src[k];if(v==='CoinGecko'||v==='web search'||v==='OKX'||v==='Binance'||v==='MEXC'||v==='Hyperliquid'||v==='Yahoo'||v==='Stooq')src[k]=v});
   var miss={};
   if(p.miss&&typeof p.miss==='object')Object.keys(p.miss).forEach(function(k){if(/^[A-Z0-9._-]{1,20}$/.test(k)&&typeof p.miss[k]==='string'&&!isNaN(Date.parse(p.miss[k])))miss[k]=p.miss[k]});
   S.prices={asOf:p.asOf,prices:p.prices,at:at,src:src,ids:ids,miss:miss,fxAsOf:(typeof p.fxAsOf==='string'&&!isNaN(Date.parse(p.fxAsOf)))?p.fxAsOf:null};
@@ -2066,7 +2142,7 @@ function start(){
   if(cache){
     if(cache.docs&&typeof cache.docs==='object'){for(var k in cache.docs){var v=cache.docs[k];if(v&&Array.isArray(v.holdings))S.docs[k]=Object.assign({},v,{id:k})}}
     if(cache.fx)applyPrefs({fx:cache.fx,disp:cache.disp});else if(cache.disp)S.disp=cache.disp;
-    if(typeof cache.auto==='boolean')S.auto=cache.auto;
+    if(typeof cache.auto==='boolean'&&(OFFLINE||cache.av===2))S.auto=cache.auto;
     if(typeof cache.group==='boolean')S.group=cache.group;
     if(cache.prices)applyPrices(cache.prices);
     if(Object.keys(S.docs).length)S.ready=true;
