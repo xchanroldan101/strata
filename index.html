@@ -745,7 +745,7 @@ function pwaOn(){return !!document.querySelector('link[rel="manifest"]')&&(locat
 function footer(){
   if(OFFLINE)return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+installNote()
    +'<p>Your portfolios are saved in this browser only. <button type="button" class="link" data-act="export">Export a backup</button> · <button type="button" class="link" data-act="import">Import a backup</button></p>'
-   +'<p>Refresh prices asks OKX, Binance and CoinGecko for public crypto prices, quoted in USDT and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Binance\'s 24/7 contracts, priced per troy ounce, and so do oil and any US stock or fund that Binance lists. Only tickers are sent, never your amounts. Anything else keeps the values you last typed.</p>'
+   +'<p>Refresh prices asks OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Binance\'s 24/7 contracts, priced per troy ounce, and so do oil and any US stock or fund that Binance lists. Only tickers are sent, never your amounts. Anything else keeps the values you last typed.</p>'
    +lockNote()
    +'<p>Values are for tracking only and are not financial advice, and prices can be late or wrong. Strata does not buy, sell, hold or move any money or crypto. <a class="link" href="privacy.html">Privacy and terms</a></p>';
   var mode=S.mode==='cloud'?'Your portfolios are saved privately to your account. Anyone else who opens this page sees only their own.'
@@ -1266,9 +1266,9 @@ function liveOKX(syms){
     },function(e){if(e&&/^http_4/.test(e.code))ok++;else bad++});
   })).then(function(){if(!ok&&bad)throw {code:'network'};return out});
 }
-function liveBinance(syms){
+function liveSpot(host,syms){
   var list=syms.filter(function(s){return s!=='USDT'&&/^[A-Z0-9]{1,20}$/.test(s)});
-  if(list.length>15)return fetchJson('https://api.binance.com/api/v3/ticker/price').then(function(a){
+  if(list.length>15)return fetchJson(host+'/api/v3/ticker/price').then(function(a){
     if(!Array.isArray(a))throw {code:'bad_response'};
     var out={};
     a.forEach(function(x){var m=/^([A-Z0-9]+)USDT$/.exec(String(x&&x.symbol)),v=x?+x.price:NaN;if(m&&fin(v)&&v>0)out[m[1]]={v:v,t:null}});
@@ -1276,11 +1276,13 @@ function liveBinance(syms){
   });
   var out={},ok=0,bad=0;
   return Promise.all(list.map(function(s){
-    return fetchJson('https://api.binance.com/api/v3/ticker/price?symbol='+encodeURIComponent(s+'USDT'),10000).then(function(x){
+    return fetchJson(host+'/api/v3/ticker/price?symbol='+encodeURIComponent(s+'USDT'),10000).then(function(x){
       ok++;var v=x?+x.price:NaN;if(fin(v)&&v>0)out[s]={v:v,t:null};
     },function(e){if(e&&/^http_4/.test(e.code))ok++;else bad++});
   })).then(function(){if(!ok&&bad)throw {code:'network'};return out});
 }
+function liveBinance(syms){return liveSpot('https://api.binance.com',syms)}
+function liveMexc(syms){return liveSpot('https://api.mexc.com',syms)}
 function liveGecko(syms){
   var ids={},list=[],known=(S.prices&&S.prices.ids)||{};
   syms.forEach(function(s){var id=known[s]||CGID[s];if(id&&/^[a-z0-9-]{1,100}$/.test(id)){ids[id]=s;list.push(id)}});
@@ -1310,13 +1312,17 @@ function liveTradFi(items){
     var need=items.filter(function(i){return !out[i.sym]&&TRADTOK[i.sym]});
     if(!need.length)return out;
     var toks=[];need.forEach(function(i){TRADTOK[i.sym].forEach(function(s){if(toks.indexOf(s)<0)toks.push(s)})});
-    return liveBinance(toks).then(function(sp){
+    function fill(sp,name){
       need.forEach(function(i){
+        if(out[i.sym])return;
         var c=TRADTOK[i.sym];
-        for(var k=0;k<c.length;k++)if(sp[c[k]]){out[i.sym]=sp[c[k]];break}
+        for(var k=0;k<c.length;k++)if(sp[c[k]]){out[i.sym]={v:sp[c[k]].v,t:sp[c[k]].t,src:name};break}
       });
-      return out;
-    },function(){return out});
+    }
+    return liveBinance(toks).then(function(sp){fill(sp,'Binance')},function(){}).then(function(){
+      if(!need.some(function(i){return !out[i.sym]}))return out;
+      return liveMexc(toks).then(function(sp){fill(sp,'MEXC');return out},function(){return out});
+    });
   });
 }
 function liveFx(codes){
@@ -1342,7 +1348,7 @@ function liveLookup(rest,codes,auto){
       if(q){out.prices[s]=q.v;out.src[s]=name;pref[s]=name;if(q.t)out.at[s]=q.t}
     });
   }
-  var srcs=[['OKX',liveOKX],['Binance',liveBinance],['CoinGecko',liveGecko]];
+  var srcs=[['OKX',liveOKX],['Binance',liveBinance],['MEXC',liveMexc],['CoinGecko',liveGecko]];
   function pass(again){
     var p=Promise.resolve();
     srcs.forEach(function(sr){
@@ -1362,7 +1368,7 @@ function liveLookup(rest,codes,auto){
     return liveTradFi(trad).then(function(tbl){
       trad.forEach(function(i){
         var q=tbl[i.sym];
-        if(q){out.prices[i.sym]=q.v;out.src[i.sym]='Binance';if(q.t)out.at[i.sym]=q.t}
+        if(q){out.prices[i.sym]=q.v;out.src[i.sym]=q.src||'Binance';if(q.t)out.at[i.sym]=q.t}
         else miss[i.sym]=Date.now();
       });
     },function(){failed++});
@@ -1871,7 +1877,7 @@ function applyPrices(p){
   var ids={},at={},src={};
   if(p.ids&&typeof p.ids==='object')Object.keys(p.ids).forEach(function(k){if(/^[A-Z0-9._-]{1,20}$/.test(k)&&/^[a-z0-9-]{1,100}$/.test(String(p.ids[k])))ids[k]=String(p.ids[k])});
   if(p.at&&typeof p.at==='object')Object.keys(p.at).forEach(function(k){if(typeof p.at[k]==='string'&&!isNaN(Date.parse(p.at[k])))at[k]=p.at[k]});
-  if(p.src&&typeof p.src==='object')Object.keys(p.src).forEach(function(k){var v=p.src[k];if(v==='CoinGecko'||v==='web search'||v==='OKX'||v==='Binance')src[k]=v});
+  if(p.src&&typeof p.src==='object')Object.keys(p.src).forEach(function(k){var v=p.src[k];if(v==='CoinGecko'||v==='web search'||v==='OKX'||v==='Binance'||v==='MEXC')src[k]=v});
   S.prices={asOf:p.asOf,prices:p.prices,at:at,src:src,ids:ids,fxAsOf:(typeof p.fxAsOf==='string'&&!isNaN(Date.parse(p.fxAsOf)))?p.fxAsOf:null};
 }
 function ensureDisp(){
