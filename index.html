@@ -1181,11 +1181,31 @@ function setNote(r,row){
   }
   el.textContent=t;
 }
+function clearRow(r,row,cls){
+  clearTimeout(r.qt);r.tok=(r.tok||0)+1;
+  r.cls=cls;r.orig=null;
+  r.sym='';r.amount='';r.value='';r.cost='';
+  r.px=null;r.pxst='';r.qkey='';r.vman=false;r.vauto=false;
+  ['sym','amount','value','cost'].forEach(function(f){var i=$('[data-f="'+f+'"]',row);if(i)i.value=''});
+  var sp=$('[data-f="sym"]',row);if(sp)sp.placeholder=SYMPH[cls]||'';
+  hideSyms(row);setNote(r,row);
+}
+/* one coin, asked of every source at once; the first in this order that has it wins */
+function liveOne(sym){
+  if(sym==='USDT')return Promise.resolve({v:1,src:'treated as $1'});
+  var jobs=[['OKX',liveOKX],['Binance',liveBinance],['MEXC',liveMexc],['CoinGecko',liveGecko]];
+  return Promise.all(jobs.map(function(j){
+    return j[1]([sym]).then(function(t){var q=t&&t[sym];return q&&fin(q.v)&&q.v>0?{v:q.v,src:j[0]}:null},function(){return null});
+  })).then(function(rs){for(var i=0;i<rs.length;i++)if(rs[i])return rs[i];return null});
+}
 function quoteOne(sym,cls){
   var pr=S.prices,hit=pr&&pr.prices?pr.prices[sym]:null,at=Date.parse((pr&&pr.at&&pr.at[sym])||(pr&&pr.asOf)||0);
   if(fin(hit)&&hit>0&&Date.now()-at<18e4)return Promise.resolve({v:hit,src:(pr.src&&pr.src[sym])||'saved price'});
   var stale=(fin(hit)&&hit>0)?{v:hit,src:'last saved price'}:null,p;
-  if(OFFLINE)p=liveLookup([{sym:sym,cls:cls}],[],true).then(function(o){var v=o&&o.prices?o.prices[sym]:NaN;return fin(v)&&v>0?{v:v,src:(o.src&&o.src[sym])||'live'}:null});
+  if(OFFLINE){
+    if(cls==='crypto')p=liveOne(sym);
+    else p=liveTradFi([{sym:sym,cls:cls}]).then(function(t){var q=t&&t[sym];return q&&fin(q.v)&&q.v>0?{v:q.v,src:q.src||'Binance'}:null});
+  }
   else if(cls==='crypto'&&S.mcp)p=cgFetch([sym],(pr&&pr.ids)||{},{signal:{aborted:false}}).then(function(o){var v=o&&o.prices?o.prices[sym]:NaN;return fin(v)&&v>0?{v:v,src:'CoinGecko'}:null});
   else p=Promise.resolve(null);
   return p.then(function(q){return q||stale},function(){return stale});
@@ -1214,7 +1234,7 @@ function startQuote(r,row){
   });
 }
 function symSettled(r,row){
-  if(r.qkey===r.cls+'|'+cleanSym(r.sym)&&r.pxst)return;
+  if(r.qkey===r.cls+'|'+cleanSym(r.sym)&&(r.pxst==='ok'||r.pxst==='loading'))return;
   startQuote(r,row);
 }
 function queueQuote(r,row){
@@ -1809,7 +1829,7 @@ $('#sheet-body').addEventListener('change',function(e){
   }
   else if(t.dataset&&t.dataset.f==='cls'&&sheet){
     var cc=rowCtx(t);
-    if(cc){cc.r.cls=t.value;clearTimeout(cc.r.qt);hideSyms(cc.row);var sp=$('[data-f="sym"]',cc.row);if(sp)sp.placeholder=SYMPH[t.value]||'';startQuote(cc.r,cc.row)}
+    if(cc)clearRow(cc.r,cc.row,t.value);
   }
   else if(t.dataset&&t.dataset.f==='sym'&&sheet&&sheet.kind==='edit'){
     var cs=rowCtx(t);if(cs){clearTimeout(cs.r.qt);symSettled(cs.r,cs.row)}
@@ -1847,7 +1867,7 @@ $('#sheet-body').addEventListener('input',function(e){
       r[t.dataset.f]=t.value;
       var ff=t.dataset.f;
       if(ff==='sym'){showSyms(row,r);if(r.cls==='cash'){clearTimeout(r.qt);symSettled(r,row)}else queueQuote(r,row)}
-      else if(ff==='amount'){if(r.cls==='cash'||fin(r.px)){applyAuto(r,row);setNote(r,row)}else symSettled(r,row)}
+      else if(ff==='amount'){if(r.cls==='cash'||fin(r.px)){applyAuto(r,row);setNote(r,row)}else queueQuote(r,row)}
       else if(ff==='value'){r.vman=t.value.trim()!=='';r.vauto=false;setNote(r,row)}
     }
   }else if(sheet&&sheet.kind==='add'&&t.id==='a-code'){sheet.code=t.value.toUpperCase()}
