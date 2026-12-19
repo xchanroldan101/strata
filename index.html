@@ -245,6 +245,23 @@ select.in{appearance:auto}
 .sticky{position:sticky;bottom:-24px;display:flex;gap:10px;flex-wrap:wrap;padding:12px 0 2px;background:linear-gradient(transparent,var(--bg) 28%)}
 .reading{padding:26px 0 10px;text-align:center;color:var(--mute)}
 .danger-zone{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
+a.link{display:inline}
+.inst .bkx{flex:none;white-space:nowrap;border:0;background:none;color:var(--mute);font-weight:600;font-size:13px;padding:8px 4px}
+.lockscr{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
+.lockscr[hidden]{display:none}
+.lockbox{width:100%;max-width:340px;text-align:center;display:grid;gap:14px;justify-items:center}
+.lockbox h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.lockbox p{color:var(--mute);font-size:13.5px}
+body.locked .app,body.locked #sheet,body.locked #toast{visibility:hidden}
+.cb{position:relative}
+.cblist{position:absolute;z-index:8;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;max-height:224px;overflow:auto;background:var(--raise);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22)}
+.cblist[hidden]{display:none}
+.cblist li{display:flex;gap:8px;align-items:baseline;padding:11px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--ink)}
+.cblist li b{font-family:var(--mono);font-size:13px;flex:none}
+.cblist li span{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cblist li.on,.cblist li:hover{background:var(--surface)}
+.pxnote{grid-column:1/-1;margin:0;font-size:12px;color:var(--mute)}
+.pxnote:empty{display:none}
 
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;transform:translateX(-50%);display:none;align-items:center;gap:14px;max-width:min(92vw,440px);padding:11px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.28)}
 #toast.on{display:flex}
@@ -282,6 +299,7 @@ select.in{appearance:auto}
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="lock" class="lockscr" role="dialog" aria-modal="true" aria-label="Strata is locked" hidden><div class="lockbox" id="lock-body"></div></div>
 
 <script>
 (function(){
@@ -728,7 +746,8 @@ function footer(){
   if(OFFLINE)return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+installNote()
    +'<p>Your portfolios are saved in this browser only. <button type="button" class="link" data-act="export">Export a backup</button> · <button type="button" class="link" data-act="import">Import a backup</button></p>'
    +'<p>Refresh prices asks OKX, Binance and CoinGecko for public crypto prices, quoted in USDT and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Binance\'s 24/7 contracts, priced per troy ounce, and so do oil and any US stock or fund that Binance lists. Only tickers are sent, never your amounts. Anything else keeps the values you last typed.</p>'
-   +'<p>Values are for tracking only and are not financial advice.</p>';
+   +lockNote()
+   +'<p>Values are for tracking only and are not financial advice, and prices can be late or wrong. Strata does not buy, sell, hold or move any money or crypto. <a class="link" href="privacy.html">Privacy and terms</a></p>';
   var mode=S.mode==='cloud'?'Your portfolios are saved privately to your account. Anyone else who opens this page sees only their own.'
     :S.mode==='local'?'Your portfolios are saved on this device only.':'';
   var disp='Values are for tracking only and are not financial advice.'+(S.psample?' Refresh prices sends your ticker symbols, not amounts, to a web search, so prices can differ a little from your broker.':'');
@@ -740,7 +759,8 @@ function render(){
   if(S.view!=='all'&&!getDoc(S.view))S.view='all';
   renderNav();
   var d=S.view==='all'?null:getDoc(S.view);
-  $('#view').innerHTML=installBanner()+(!S.ready&&!plist().length?loading():(d?viewOne(d):viewAll()));
+  var ib=installBanner();
+  $('#view').innerHTML=(ib||backupBanner())+(!S.ready&&!plist().length?loading():(d?viewOne(d):viewAll()));
   $('#foot').innerHTML=footer();
   if(!autoT&&!S.pricing&&autoWanted())autoSchedule(S.lastRefreshAt?Math.max(800,AUTO_MS-(Date.now()-S.lastRefreshAt)):Math.min(1200,AUTO_MS));
   if(S.fk){var e=$('[data-fk="'+S.fk+'"]')||$('[data-cls="'+S.fk+'"]');if(e&&e.focus)try{e.focus()}catch(x){}S.fk=null}
@@ -1049,13 +1069,15 @@ function openEdit(id){
   if(!rows.length)rows.push({uid:++uidn,orig:null,acct:'',sym:'',cls:'crypto',amount:'',value:'',cost:''});
   openSheet({kind:'edit',id:id,rows:rows});
 }
+var SYMPH={crypto:'BTC',stock:'AAPL',fund:'SPY',commodity:'XAU',cash:'USD',other:'Name'};
 function rowHTML(r,cur){
   var u=r.uid;
   return '<div class="erow" data-uid="'+u+'">'
-   +'<label>Symbol<input class="in num" data-f="sym" maxlength="14" autocomplete="off" value="'+esc(r.sym)+'"></label>'
    +'<label>Class<select class="in" data-f="cls">'+CLASSES.map(function(c){return '<option value="'+c.id+'"'+(c.id===r.cls?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>'
+   +'<div class="cb"><label>Symbol<input class="in num" data-f="sym" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="'+esc(SYMPH[r.cls]||'')+'" value="'+esc(r.sym)+'"></label><ul class="cblist" role="listbox" aria-label="Suggestions" hidden></ul></div>'
    +'<label>Units held<input class="in num" data-f="amount" inputmode="decimal" value="'+esc(r.amount)+'"></label>'
    +'<label>Value now ('+esc(cur)+')<input class="in num" data-f="value" inputmode="decimal" value="'+esc(r.value)+'"></label>'
+   +'<p class="pxnote" data-px aria-live="polite"></p>'
    +'<label class="full">Account (optional)<input class="in" data-f="acct" maxlength="24" autocomplete="off" placeholder="For example the exchange or broker" value="'+esc(r.acct||'')+'"></label>'
    +'<label class="full">Paid in total ('+esc(cur)+', optional)<input class="in num" data-f="cost" inputmode="decimal" placeholder="Used for average buy price and gain" value="'+esc(r.cost)+'"></label>'
    +'<button type="button" class="btn sm rm" data-act="del" data-uid="'+u+'" aria-label="Remove '+esc(r.sym||'row')+'">Remove</button></div>';
@@ -1103,6 +1125,107 @@ function saveEdit(){
   var inv=investedOf(doc,(doc.holdings||[]).reduce(function(a,h){return a+(+h.value||0)},0));
   if(inv!==null&&out.some(function(h){return !fin(h.cost)&&!fin(h.pnl)}))nd.invested=inv;
   saveDoc(sheet.id,nd);closeSheet();toast('Saved '+doc.name);
+}
+
+/* --- symbol suggestions and live value in the holding editor --- */
+var SYMS={
+  crypto:[['BTC','Bitcoin'],['ETH','Ethereum'],['USDT','Tether'],['USDC','USD Coin'],['BNB','BNB'],['SOL','Solana'],['XRP','XRP'],['DOGE','Dogecoin'],['ADA','Cardano'],['TRX','TRON'],['AVAX','Avalanche'],['LINK','Chainlink'],['DOT','Polkadot'],['TON','Toncoin'],['SHIB','Shiba Inu'],['LTC','Litecoin'],['BCH','Bitcoin Cash'],['UNI','Uniswap'],['AAVE','Aave'],['ATOM','Cosmos'],['XLM','Stellar'],['NEAR','NEAR Protocol'],['APT','Aptos'],['ARB','Arbitrum'],['OP','Optimism'],['SUI','Sui'],['INJ','Injective'],['FIL','Filecoin'],['ETC','Ethereum Classic'],['HBAR','Hedera'],['ICP','Internet Computer'],['PEPE','Pepe'],['MKR','Maker'],['CRV','Curve'],['DAI','Dai'],['GMX','GMX'],['SKY','Sky'],['ASTER','Aster'],['STRK','Starknet'],['OKB','OKB'],['CATI','Catizen'],['DOGS','Dogs'],['HYPE','Hyperliquid'],['TAO','Bittensor'],['WLD','Worldcoin'],['SEI','Sei'],['TIA','Celestia'],['ONDO','Ondo'],['ENA','Ethena'],['JUP','Jupiter'],['WIF','dogwifhat'],['BONK','Bonk']],
+  stock:[['AAPL','Apple'],['MSFT','Microsoft'],['GOOGL','Alphabet'],['AMZN','Amazon'],['NVDA','NVIDIA'],['META','Meta Platforms'],['TSLA','Tesla'],['JPM','JPMorgan Chase'],['V','Visa'],['MA','Mastercard'],['WMT','Walmart'],['KO','Coca-Cola'],['DIS','Disney'],['NFLX','Netflix'],['AMD','AMD'],['INTC','Intel'],['COIN','Coinbase'],['MSTR','Strategy'],['PLTR','Palantir'],
+    ['BDO','BDO Unibank (PSE)'],['BPI','Bank of the Philippine Islands (PSE)'],['MBT','Metrobank (PSE)'],['SM','SM Investments (PSE)'],['SMPH','SM Prime (PSE)'],['AC','Ayala Corp (PSE)'],['ALI','Ayala Land (PSE)'],['TEL','PLDT (PSE)'],['GLO','Globe Telecom (PSE)'],['ICT','Intl Container Terminal (PSE)'],['JFC','Jollibee (PSE)'],['URC','Universal Robina (PSE)'],['MER','Meralco (PSE)'],['AEV','Aboitiz Equity (PSE)'],['AP','Aboitiz Power (PSE)'],['SMC','San Miguel (PSE)'],['DMC','DMCI Holdings (PSE)'],['PGOLD','Puregold (PSE)'],['MONDE','Monde Nissin (PSE)'],['CNVRG','Converge ICT (PSE)'],['SECB','Security Bank (PSE)'],['GTCAP','GT Capital (PSE)']],
+  fund:[['SPY','S&P 500 ETF'],['VOO','Vanguard S&P 500'],['IVV','iShares S&P 500'],['QQQ','Nasdaq-100 ETF'],['VTI','Total market ETF'],['VT','World stock ETF'],['VEA','Developed markets ETF'],['VWO','Emerging markets ETF'],['SCHD','Dividend ETF'],['DIA','Dow Jones ETF'],['IWM','Small-cap ETF'],['ARKK','ARK Innovation'],['VNQ','Real estate ETF'],['BND','Total bond ETF'],['AGG','Core bond ETF'],['TLT','Long Treasury ETF'],['GLD','Gold ETF'],['SLV','Silver ETF'],['IBIT','Bitcoin ETF'],['ETHA','Ether ETF']],
+  commodity:[['XAU','Gold, per troy ounce'],['XAG','Silver, per troy ounce'],['WTI','Crude oil, WTI'],['BRENT','Crude oil, Brent'],['NATGAS','Natural gas']],
+  cash:[['USD','US dollar'],['PHP','Philippine peso'],['EUR','Euro'],['GBP','British pound'],['JPY','Japanese yen'],['SGD','Singapore dollar'],['HKD','Hong Kong dollar'],['AUD','Australian dollar'],['CAD','Canadian dollar'],['CNY','Chinese yuan'],['KRW','South Korean won'],['INR','Indian rupee'],['AED','UAE dirham'],['USDT','Tether, a US dollar coin'],['USDC','USD Coin, a US dollar coin']]
+};
+var STABLE={USDT:1,USDC:1,DAI:1};
+function cleanSym(s){return String(s||'').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g,'').slice(0,14)}
+function symMatches(cls,q){
+  var list=SYMS[cls]||[];q=String(q||'').trim().toUpperCase();
+  if(!q)return list.slice();
+  var a=[],b=[];
+  list.forEach(function(x){
+    if(x[0].indexOf(q)===0)a.push(x);
+    else if(q.length>=3&&x[1].toUpperCase().split(/[^A-Z0-9]+/).some(function(w){return w.indexOf(q)===0}))b.push(x);
+  });
+  return a.concat(b);
+}
+function rowCtx(el){
+  var row=el&&el.closest?el.closest('.erow'):null;
+  if(!row||!sheet||sheet.kind!=='edit')return null;
+  var r=sheet.rows.filter(function(x){return String(x.uid)===row.dataset.uid})[0];
+  return r?{r:r,row:row}:null;
+}
+function showSyms(row,r){
+  var ul=$('.cblist',row),inp=$('[data-f="sym"]',row);if(!ul||!inp)return;
+  var m=symMatches(r.cls,r.sym);
+  if(!m.length){hideSyms(row);return}
+  ul.innerHTML=m.map(function(x){return '<li role="option" data-act="pick-sym" data-uid="'+r.uid+'" data-v="'+esc(x[0])+'"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></li>'}).join('');
+  ul.hidden=false;ul.scrollTop=0;inp.setAttribute('aria-expanded','true');
+}
+function hideSyms(row){
+  var ul=$('.cblist',row),inp=$('[data-f="sym"]',row);
+  if(ul){ul.hidden=true;ul.innerHTML=''}if(inp)inp.setAttribute('aria-expanded','false');
+}
+function cashFactor(sym,cur){
+  if(sym===cur)return 1;
+  if(STABLE[sym]){var r1=rate(cur);return r1}
+  var a=rate(sym),b=rate(cur);return (a===null||b===null)?null:b/a;
+}
+function setNote(r,row){
+  var el=$('[data-px]',row);if(!el)return;
+  var cur=S.docs[sheet.id].currency,sym=cleanSym(r.sym),t='';
+  if(r.cls==='cash'){if(r.vauto)t='Converted at the saved exchange rate.'}
+  else if(r.cls!=='other'&&sym){
+    if(r.pxst==='loading')t='Looking up the price…';
+    else if(r.pxst==='ok'){var rt=rate(cur);t='Live price '+(rt!==null?px(r.px*rt,cur):px(r.px,'USD'))+' per unit ('+r.pxsrc+').'+(r.vauto?' The value is filled in from it. Change it to use your own number.':'')}
+    else if(r.pxst==='none')t='No live price found for '+sym+'. Type the value yourself.';
+  }
+  el.textContent=t;
+}
+function quoteOne(sym,cls){
+  var pr=S.prices,hit=pr&&pr.prices?pr.prices[sym]:null,at=Date.parse((pr&&pr.at&&pr.at[sym])||(pr&&pr.asOf)||0);
+  if(fin(hit)&&hit>0&&Date.now()-at<18e4)return Promise.resolve({v:hit,src:(pr.src&&pr.src[sym])||'saved price'});
+  var stale=(fin(hit)&&hit>0)?{v:hit,src:'last saved price'}:null,p;
+  if(OFFLINE)p=liveLookup([{sym:sym,cls:cls}],[],true).then(function(o){var v=o&&o.prices?o.prices[sym]:NaN;return fin(v)&&v>0?{v:v,src:(o.src&&o.src[sym])||'live'}:null});
+  else if(cls==='crypto'&&S.mcp)p=cgFetch([sym],(pr&&pr.ids)||{},{signal:{aborted:false}}).then(function(o){var v=o&&o.prices?o.prices[sym]:NaN;return fin(v)&&v>0?{v:v,src:'CoinGecko'}:null});
+  else p=Promise.resolve(null);
+  return p.then(function(q){return q||stale},function(){return stale});
+}
+function applyAuto(r,row){
+  if(r.cls==='other'||r.vman)return;
+  var cur=S.docs[sheet.id].currency,a=num(r.amount),sym=cleanSym(r.sym),v=null;
+  if(a===null||a<0||!sym)return;
+  if(r.cls==='cash'){var f=cashFactor(sym,cur);if(f!==null)v=a*f}
+  else if(fin(r.px)){var rt=rate(cur);if(rt!==null)v=a*r.px*rt}
+  if(v===null||!fin(v))return;
+  var d=digits(cur),k=Math.pow(10,d);
+  r.value=String(Math.round(v*k)/k);r.vauto=true;
+  var vi=$('[data-f="value"]',row);if(vi)vi.value=r.value;
+}
+function startQuote(r,row){
+  var sh=sheet,sym=cleanSym(r.sym);
+  r.px=null;r.pxst='';r.qkey=r.cls+'|'+sym;
+  if(r.cls==='other'||!sym){setNote(r,row);return}
+  if(r.cls==='cash'){applyAuto(r,row);setNote(r,row);return}
+  var tok=r.tok=(r.tok||0)+1;r.pxst='loading';setNote(r,row);
+  quoteOne(sym,r.cls).then(function(q){
+    if(sheet!==sh||r.tok!==tok||!document.contains(row))return;
+    if(q){r.px=q.v;r.pxsrc=q.src;r.pxst='ok'}else{r.px=null;r.pxst='none'}
+    applyAuto(r,row);setNote(r,row);
+  });
+}
+function symSettled(r,row){
+  if(r.qkey===r.cls+'|'+cleanSym(r.sym)&&r.pxst)return;
+  startQuote(r,row);
+}
+function queueQuote(r,row){
+  var sh=sheet;clearTimeout(r.qt);
+  r.qt=setTimeout(function(){if(sheet===sh&&document.contains(row))symSettled(r,row)},700);
+}
+function pickSym(r,v){
+  var row=$('.erow[data-uid="'+r.uid+'"]');if(!row)return;
+  var inp=$('[data-f="sym"]',row);r.sym=v;if(inp)inp.value=v;
+  clearTimeout(r.qt);hideSyms(row);startQuote(r,row);
+  var nx=$('[data-f="amount"]',row);if(nx)try{nx.focus()}catch(e){}
 }
 
 /* ---------- prices ---------- */
@@ -1466,7 +1589,88 @@ function exportBackup(){
   var url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='strata-backup.json';document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){try{URL.revokeObjectURL(url)}catch(e){}},4000);
-  toast('Backup saved');
+  lsWrite(BKK,String(Date.now()));lsWrite(BKZ,null);
+  render();toast('Backup saved');
+}
+
+/* ---------- backup reminder and app lock (standalone build) ---------- */
+var LOCKK='strata-lock',BKK='strata-bk',BKREF='strata-bkref',BKZ='strata-bkz',LOCK_AFTER=30000,BK_DAYS=14,hiddenAt=0;
+function lsRead(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsWrite(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true}catch(e){return false}}
+function bkDue(){
+  if(!OFFLINE||isDemo()||!plist().length)return false;
+  var now=Date.now(),ref=+lsRead(BKK)||+lsRead(BKREF)||0;
+  if(!ref){lsWrite(BKREF,String(now));return false}
+  if(now-ref<BK_DAYS*864e5)return false;
+  return now>(+lsRead(BKZ)||0);
+}
+function backupBanner(){
+  if(!bkDue())return '';
+  return '<div class="inst"><p><b>Back up your portfolios</b>'+(+lsRead(BKK)?'It has been a while since your last backup.':'You have not made a backup yet.')+' Clearing browser data or changing phones erases them. A backup file takes a few seconds.</p>'
+   +'<button type="button" class="btn sm pri" data-act="bk-now">Back up</button><button type="button" class="bkx" data-act="bk-later">Later</button></div>';
+}
+function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
+function b64u(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function lockCfg(){try{var j=JSON.parse(lsRead(LOCKK)||'null');return j&&typeof j.cid==='string'&&j.cid?j:null}catch(e){return null}}
+function lockApi(){return OFFLINE&&!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create&&navigator.credentials.get&&window.isSecureContext!==false)}
+function lockCheck(){
+  if(!lockApi()){S.lockOK=false;return Promise.resolve(false)}
+  var p;try{p=window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){p=Promise.resolve(false)}
+  return Promise.resolve(p).then(function(v){S.lockOK=!!v;return S.lockOK},function(){S.lockOK=false;return false});
+}
+function lockMake(){
+  return navigator.credentials.create({publicKey:{
+    challenge:rnd(32),rp:{name:'Strata'},user:{id:rnd(16),name:'strata',displayName:'Strata'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},
+    attestation:'none',timeout:60000}}).then(function(c){
+    if(!c||!c.rawId)throw new Error('no credential');
+    if(!lsWrite(LOCKK,JSON.stringify({cid:b64u(c.rawId),at:Date.now()})))throw new Error('not saved');
+  });
+}
+function lockAsk(){
+  var cfg=lockCfg();if(!cfg)return Promise.resolve();
+  var ch=rnd(32);
+  return navigator.credentials.get({publicKey:{challenge:ch,allowCredentials:[{type:'public-key',id:unb64u(cfg.cid),transports:['internal']}],userVerification:'required',timeout:60000}}).then(function(a){
+    var ok=false;
+    try{
+      var cd=JSON.parse(new TextDecoder().decode(a.response.clientDataJSON)),ad=new Uint8Array(a.response.authenticatorData);
+      ok=cd.type==='webauthn.get'&&cd.challenge===b64u(ch)&&b64u(a.rawId)===cfg.cid&&ad.length>32&&(ad[32]&4)===4;
+    }catch(e){}
+    if(!ok)throw new Error('not verified');
+  });
+}
+function lockHTML(){
+  if(S.lockErase)return '<h2>Erase Strata data?</h2><p>This removes every portfolio and setting saved on this phone. You can bring them back from a backup file. Use it only if you cannot unlock.</p>'
+    +'<div class="acts"><button type="button" class="btn danger" data-act="lock-reset-yes">Erase and start over</button><button type="button" class="btn" data-act="lock-reset-no">Cancel</button></div>';
+  return '<h2>Strata is locked</h2><p>'+esc(S.lockMsg||'Use your fingerprint or phone screen lock to open it.')+'</p>'
+    +'<div class="acts"><button type="button" class="btn pri" data-act="unlock"'+(S.lockBusy?' disabled':'')+'>'+(S.lockBusy?'Waiting…':'Unlock')+'</button></div>'
+    +'<p><button type="button" class="link" data-act="lock-reset">Cannot unlock?</button></p>';
+}
+function paintLock(){
+  var el=$('#lock');if(!el)return;
+  el.hidden=!S.locked;
+  document.body.classList.toggle('locked',!!S.locked);
+  if(!S.locked)return;
+  $('#lock-body').innerHTML=lockHTML();
+  var b=$('#lock [data-act="unlock"]')||$('#lock button');if(b&&b.focus)try{b.focus()}catch(e){}
+}
+function lockNow(){
+  if(S.locked||!lockCfg()||!lockApi())return false;
+  S.locked=true;S.lockMsg='';S.lockErase=false;S.lockBusy=false;paintLock();return true;
+}
+function unlock(quiet){
+  if(!S.locked||S.lockBusy)return;
+  S.lockBusy=true;S.lockMsg='';paintLock();
+  lockAsk().then(function(){S.lockBusy=false;S.locked=false;paintLock();render()},
+    function(){S.lockBusy=false;S.lockMsg=quiet?'':'Could not unlock. Try again.';paintLock()});
+}
+function lockNote(){
+  if(!OFFLINE)return '';
+  if(lockCfg()&&lockApi())return '<p>App lock is on. Strata asks for your fingerprint or phone screen lock when it opens. <button type="button" class="link" data-act="lock-off">Turn off</button></p>';
+  if(S.lockOK)return '<p><button type="button" class="link" data-act="lock-on">Turn on app lock</button> to ask for your fingerprint or phone screen lock when Strata opens or you come back to it after a while. It hides the screen. It does not encrypt what is saved on this phone.</p>';
+  return '';
 }
 function importBackup(text){
   var j;try{j=JSON.parse(text)}catch(e){toast('That is not a Strata backup');return}
@@ -1562,6 +1766,20 @@ document.addEventListener('click',function(e){
   else if(a==='noinst'){try{localStorage.setItem('strata-noinst','1')}catch(x){}render()}
   else if(a==='install'){var ie=installEv;installEv=null;render();if(ie){try{ie.prompt()}catch(x){}}}
   else if(a==='export')exportBackup();
+  else if(a==='pick-sym'){var cp=rowCtx(t);if(cp)pickSym(cp.r,String(t.dataset.v||''))}
+  else if(a==='bk-now')exportBackup();
+  else if(a==='bk-later'){lsWrite(BKZ,String(Date.now()+7*864e5));render()}
+  else if(a==='lock-on'){
+    lockMake().then(function(){render();toast('App lock is on')},
+      function(e){toast(e&&e.name==='NotAllowedError'?'App lock was not turned on':'This phone could not set up app lock. Check that a screen lock is set in Android Settings.')});
+  }
+  else if(a==='lock-off'){
+    lockAsk().then(function(){lsWrite(LOCKK,null);render();toast('App lock is off')},function(){toast('Not unlocked, so app lock stays on')});
+  }
+  else if(a==='unlock')unlock(false);
+  else if(a==='lock-reset'){S.lockErase=true;paintLock()}
+  else if(a==='lock-reset-no'){S.lockErase=false;paintLock()}
+  else if(a==='lock-reset-yes'){S.docs={};S.prices=null;[LS,LOCKK,BKK,BKREF,BKZ].forEach(function(k){lsWrite(k,null)});try{location.reload()}catch(x){}}
   else if(a==='import'){var fi2=$('#imp');if(fi2){fi2.value='';fi2.click()}}
   else if(a==='pstop'){if(S.pricing)S.pricing.ctl.abort()}
   else if(a==='undo'){var f=undo;undo=null;$('#toast').className='';if(f)f()}
@@ -1583,13 +1801,49 @@ $('#sheet-body').addEventListener('change',function(e){
       else{renderSheet();setErr('No rate came back for '+pk+'. Type it in below.')}
     }).catch(function(){if(sheet!==sh3)return;sh3.looking=false;renderSheet();setErr('Could not look up the rate. Type it in below.')});
   }
-  else if(t.dataset&&t.dataset.f==='cls'&&sheet){var r=sheet.rows.filter(function(x){return String(x.uid)===t.closest('.erow').dataset.uid})[0];if(r)r.cls=t.value}
+  else if(t.dataset&&t.dataset.f==='cls'&&sheet){
+    var cc=rowCtx(t);
+    if(cc){cc.r.cls=t.value;clearTimeout(cc.r.qt);hideSyms(cc.row);var sp=$('[data-f="sym"]',cc.row);if(sp)sp.placeholder=SYMPH[t.value]||'';startQuote(cc.r,cc.row)}
+  }
+  else if(t.dataset&&t.dataset.f==='sym'&&sheet&&sheet.kind==='edit'){
+    var cs=rowCtx(t);if(cs){clearTimeout(cs.r.qt);symSettled(cs.r,cs.row)}
+  }
+});
+$('#sheet-body').addEventListener('focusin',function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.f==='sym'){var c=rowCtx(t);if(c)showSyms(c.row,c.r)}
+});
+$('#sheet-body').addEventListener('focusout',function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.f==='sym'){var c=rowCtx(t);if(c)setTimeout(function(){if(document.contains(c.row)&&document.activeElement!==t)hideSyms(c.row)},150)}
+});
+$('#sheet-body').addEventListener('mousedown',function(e){if(e.target.closest&&e.target.closest('.cblist'))e.preventDefault()});
+$('#sheet-body').addEventListener('keydown',function(e){
+  var t=e.target;if(!(t.dataset&&t.dataset.f==='sym'))return;
+  var c=rowCtx(t);if(!c)return;
+  var ul=$('.cblist',c.row);
+  if(!ul||ul.hidden){if(e.key==='ArrowDown'){e.preventDefault();showSyms(c.row,c.r)}return}
+  var items=$$('li',ul),at=items.findIndex(function(x){return x.classList.contains('on')});
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();if(!items.length)return;
+    if(at>=0)items[at].classList.remove('on');
+    at=e.key==='ArrowDown'?(at+1)%items.length:(at<=0?items.length-1:at-1);
+    items[at].classList.add('on');try{items[at].scrollIntoView({block:'nearest'})}catch(x){}
+  }else if(e.key==='Enter'&&at>=0){e.preventDefault();pickSym(c.r,String(items[at].dataset.v||''))}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();hideSyms(c.row)}
 });
 $('#sheet-body').addEventListener('input',function(e){
   var t=e.target;
   if(t.id==='s-acct'&&sheet&&sheet.kind==='shot'){sheet.acct=t.value;return}
   if(sheet&&sheet.kind==='edit'&&t.dataset&&t.dataset.f&&t.dataset.f!=='cls'){
-    var row=t.closest('.erow'),r=sheet.rows.filter(function(x){return String(x.uid)===row.dataset.uid})[0];if(r)r[t.dataset.f]=t.value;
+    var row=t.closest('.erow'),r=sheet.rows.filter(function(x){return String(x.uid)===row.dataset.uid})[0];
+    if(r){
+      r[t.dataset.f]=t.value;
+      var ff=t.dataset.f;
+      if(ff==='sym'){showSyms(row,r);if(r.cls==='cash'){clearTimeout(r.qt);symSettled(r,row)}else queueQuote(r,row)}
+      else if(ff==='amount'){if(r.cls==='cash'||fin(r.px)){applyAuto(r,row);setNote(r,row)}else symSettled(r,row)}
+      else if(ff==='value'){r.vman=t.value.trim()!=='';r.vauto=false;setNote(r,row)}
+    }
   }else if(sheet&&sheet.kind==='add'&&t.id==='a-code'){sheet.code=t.value.toUpperCase()}
   else if(sheet&&sheet.kind==='add'&&t.id==='a-rate'){sheet.rate=t.value}
 });
@@ -1682,6 +1936,16 @@ function start(){
     else if(autoWanted()){var gap=Date.now()-(S.lastRefreshAt||0);autoSchedule(gap>=AUTO_MS?800:AUTO_MS-gap)}
   });
   setInterval(function(){var e=document.querySelector('.tog .cd');if(e){var t=cdText();if(e.textContent!==t)e.textContent=t}},500);
+  if(OFFLINE){
+    if(Object.keys(S.docs).length&&!lsRead(BKK)&&!lsRead(BKREF))lsWrite(BKREF,String(Date.now()));
+    document.addEventListener('visibilitychange',function(){
+      if(S.locked)return;
+      if(document.hidden){hiddenAt=Date.now()}
+      else{var gone=hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER;hiddenAt=0;if(gone&&lockNow())unlock(true)}
+    });
+    if(lockNow())unlock(true);
+    lockCheck().then(function(){render()});
+  }
   if(OFFLINE&&pwaOn()){
     window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installEv=e;render()});
     window.addEventListener('appinstalled',function(){installEv=null;render()});

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strata: privacy and terms</title>
+<meta name="theme-color" content="#E3E8E6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1517" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#E3E8E6;--ink:#12201E;--mute:#566663;--line:#C8D1CE;--accent:#1F4FD8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0D1517;--ink:#E6EEEB;--mute:#94A6A2;--line:#29393B;--accent:#8AA6FF;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 20px 56px}
+h1{font-size:26px;letter-spacing:-.02em;margin:18px 0 4px}
+h2{font-size:18px;margin:28px 0 6px}
+p,li{margin:0 0 10px}
+ul{padding-left:20px;margin:0 0 10px}
+.mute{color:var(--mute);font-size:14px}
+a{color:var(--accent);font-weight:700}
+.back{display:inline-block;margin-bottom:6px}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">&larr; Back to Strata</a>
+<h1>Privacy and terms</h1>
+<p class="mute">Strata, a portfolio tracker. Last updated 19 December 2026.</p>
+
+<h2>The short version</h2>
+<p>Your portfolios stay on your phone. Strata has no accounts, no server of its own and no database, and it does not collect, sell or share your portfolio data. There are no ads and no analytics.</p>
+
+<h2>What stays on your phone</h2>
+<p>Your portfolios, holdings, amounts, costs, currency settings and app lock setting are saved in your device's browser storage and nowhere else. Strata also keeps its own app files on your phone so it opens offline. Clearing this site's data in your browser, or using "Cannot unlock?" on the lock screen, erases everything Strata saved on that phone.</p>
+
+<h2>What leaves your phone</h2>
+<p>When you tap Refresh prices, or when automatic refresh is on, Strata asks public price services for current prices:</p>
+<ul>
+<li>OKX, Binance and CoinGecko, for crypto, and for gold, silver, oil and some stocks that Binance lists.</li>
+<li>open.er-api.com and Frankfurter, for currency exchange rates.</li>
+</ul>
+<p>These requests contain ticker symbols and currency codes only. They never contain your amounts, costs, portfolio names or anything else you typed. Those services can see your phone's internet address and the request itself, and they handle that under their own privacy policies.</p>
+<p>The app files are served by GitHub Pages. GitHub may keep ordinary web server logs of visits, such as the internet address, under its own privacy statement.</p>
+
+<h2>App lock</h2>
+<p>App lock is optional and off by default. When you turn it on, your phone asks for your fingerprint or screen lock through the browser's built-in passkey feature. Strata never receives your fingerprint or PIN. The phone checks it. App lock hides the screen. It does not encrypt what is saved on the phone.</p>
+
+<h2>Backups</h2>
+<p>"Export a backup" saves a file to your phone. Anyone who has that file can read your holdings, so keep it private. Strata never uploads it.</p>
+
+<h2>Deleting your data</h2>
+<p>Delete a portfolio from its Portfolio settings. To remove everything, clear this site's data in your browser settings, or use "Cannot unlock?" on the lock screen if app lock is on.</p>
+
+<h2>Children</h2>
+<p>Strata is not meant for children.</p>
+
+<h2>Terms</h2>
+<p>Strata is a tracking tool. It is not financial, investment, tax or legal advice. It does not buy, sell, hold or move any money or crypto.</p>
+<p>Prices come from third parties and can be late, missing or wrong. Values you type in, and anything calculated from them, can be wrong too. Check important numbers with your exchange or broker. You use Strata at your own risk, and it is provided as is, without any promise that it is accurate or always available.</p>
+
+<h2>Changes</h2>
+<p>If this page changes, the date at the top changes with it.</p>
+
+<h2>Contact</h2>
+<p>Questions or requests: open an issue at <a href="https://github.com/xchanroldan101/strata/issues">github.com/xchanroldan101/strata/issues</a>.</p>
+<hr>
+<a href="./">&larr; Back to Strata</a>
+</main>
+</body>
+</html>
