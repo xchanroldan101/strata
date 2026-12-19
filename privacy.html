@@ -37,11 +37,11 @@ hr{border:0;border-top:1px solid var(--line);margin:28px 0}
 <h2>What leaves your phone</h2>
 <p>When you tap Refresh prices, or when automatic refresh is on, Strata asks public price services for current prices:</p>
 <ul>
-<li>Hyperliquid, OKX, Binance, MEXC and CoinGecko, for crypto, and Hyperliquid and Binance for gold, silver, oil and US stocks. CoinGecko's search is also used to find a coin by its ticker.</li>
-<li>Strata's own price relay, a small program on Cloudflare Workers run by Strata's author, for stocks, funds and commodities the exchanges do not list, such as Philippine stocks. It reads Yahoo Finance (and Stooq as a backup) for those tickers. The relay receives only the ticker symbols and your phone's internet address, and Cloudflare may keep ordinary request logs. It does not store anything about you.</li>
+<li>Hyperliquid, OKX, Binance, MEXC and CoinGecko, for crypto, and Hyperliquid and Binance for gold, silver, oil and US stocks. CoinGecko's search is also used to find a coin by its ticker, and to suggest coins as you type in the Symbol box.</li>
+<li>Strata's own price relay, a small program on Cloudflare Workers run by Strata's author, for stocks, funds and commodities the exchanges do not list, such as most funds and stocks on other markets. It reads Yahoo Finance (and Stooq as a backup) for those tickers, and searches Yahoo Finance to suggest stocks and funds as you type in the Symbol box. Philippine stocks are not covered by these free price sources, so Strata shows no live price for them and you type the value yourself. The relay receives only the ticker symbols and your phone's internet address, and Cloudflare may keep ordinary request logs. It does not store anything about you.</li>
 <li>open.er-api.com and Frankfurter, for currency exchange rates.</li>
 </ul>
-<p>These requests contain ticker symbols and currency codes only. They never contain your amounts, costs, portfolio names or anything else you typed. Those services can see your phone's internet address and the request itself, and they handle that under their own privacy policies.</p>
+<p>These requests contain ticker symbols and currency codes, and, while you type in the Symbol box, the letters you typed there. They never contain your amounts, costs, portfolio names or anything else you typed. Those services can see your phone's internet address and the request itself, and they handle that under their own privacy policies.</p>
 <p>The app files are served by GitHub Pages. GitHub may keep ordinary web server logs of visits, such as the internet address, under its own privacy statement.</p>
 
 <h2>App lock</h2>

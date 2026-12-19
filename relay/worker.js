@@ -1,6 +1,7 @@
 // Strata price relay for Cloudflare Workers (free plan).
 // GET /?s=AAPL,GC=F,TEL.PS  ->  {"ok":true,"quotes":{"AAPL":{"price":340.28,"currency":"USD","t":"...","src":"Yahoo"}},"missing":["..."]}
-// It only reads public prices. It never sees amounts, names or portfolios.
+// GET /search?q=apple&c=stock  ->  {"ok":true,"results":[{"s":"AAPL","n":"Apple Inc. · NASDAQ"}]}   (c is stock or fund)
+// It only reads public prices and searches public tickers. It never sees amounts, names or portfolios.
 
 const ALLOWED = ['https://xchanroldan101.github.io', 'null']; // the Strata app, and Strata saved as a file
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
@@ -22,6 +23,31 @@ async function yahoo(sym) {
       if (cur === 'GBp' || cur === 'GBX') { price /= 100; cur = 'GBP'; }
       const t = Number(m.regularMarketTime);
       return { price, currency: cur.toUpperCase(), t: t > 0 ? new Date(t * 1000).toISOString() : null, src: 'Yahoo' };
+    } catch (e) { /* try the next host */ }
+  }
+  return null;
+}
+
+const SYM = /^[A-Z0-9][A-Z0-9.-]{0,13}$/;
+async function search(q, c) {
+  const want = c === 'fund' ? ['ETF', 'MUTUALFUND'] : ['EQUITY'];
+  for (const host of ['query2', 'query1']) {
+    try {
+      const r = await fetch(`https://${host}.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=12&newsCount=0&listsCount=0&enableFuzzyQuery=false`, {
+        headers: { 'user-agent': UA, accept: 'application/json' }, cf: { cacheTtl: 300, cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '400-599': 0 } },
+      });
+      if (!r.ok) continue;
+      const quotes = (await r.json()).quotes;
+      if (!Array.isArray(quotes)) continue;
+      const results = [];
+      for (const x of quotes) {
+        const s = String(x?.symbol || '').toUpperCase();
+        if (!want.includes(x?.quoteType) || !SYM.test(s) || results.some((y) => y.s === s)) continue;
+        const name = String(x.longname || x.shortname || '').trim();
+        results.push({ s, n: (name + (x.exchDisp ? ' · ' + x.exchDisp : '')).slice(0, 60) });
+        if (results.length >= 8) break;
+      }
+      return results;
     } catch (e) { /* try the next host */ }
   }
   return null;
@@ -56,7 +82,14 @@ export default {
     }
     if (req.method !== 'GET') return out({ ok: false, error: 'GET only' }, 405);
 
-    const raw = new URL(req.url).searchParams.get('s');
+    const u = new URL(req.url);
+    if (u.pathname.replace(/\/+/g, '/').replace(/\/$/, '') === '/search') {
+      const q = (u.searchParams.get('q') || '').replace(/[^A-Za-z0-9 .&'-]/g, '').trim().slice(0, 30);
+      if (q.length < 2) return out({ ok: false, error: 'query too short' }, 400);
+      const results = await search(q, u.searchParams.get('c') === 'fund' ? 'fund' : 'stock');
+      return results ? out({ ok: true, results }) : out({ ok: false, error: 'search unavailable' }, 502);
+    }
+    const raw = u.searchParams.get('s');
     if (!raw) return out({ ok: true, service: 'strata-price-relay', try: '/?s=AAPL,GC=F' });
     const list = [...new Set(raw.split(',').map((s) => s.trim().toUpperCase()))].filter((s) => CODE.test(s)).slice(0, 20);
     if (!list.length) return out({ ok: false, error: 'no valid symbols' }, 400);
