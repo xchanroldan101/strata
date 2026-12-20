@@ -722,21 +722,42 @@ function moveRows(rows){
   else if(S.mv==='loss')rows=have.filter(function(r){return r.pct<0}).sort(function(a,b){return a.pct-b.pct});
   return {rows:rows,miss:miss};
 }
-var CICON=['https://assets.coincap.io/assets/icons/%s@2x.png','https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/%s.png'];
 var METAL={XAU:['Au','#b8901a'],GOLD:['Au','#b8901a'],GC:['Au','#b8901a'],XAG:['Ag','#8a949e'],SILVER:['Ag','#8a949e'],SI:['Ag','#8a949e'],XPT:['Pt','#7d8fa0'],XPD:['Pd','#7d8fa0'],HG:['Cu','#b4683a'],COPPER:['Cu','#b4683a'],WTI:['Oil','#4a4f55'],CL:['Oil','#4a4f55'],BRENT:['Oil','#4a4f55'],BZ:['Oil','#4a4f55'],USOIL:['Oil','#4a4f55'],OIL:['Oil','#4a4f55'],NG:['Gas','#3b82b8']};
 var CSYM={USD:'$',PHP:'₱',EUR:'€',GBP:'£',JPY:'¥',CNY:'¥',KRW:'₩',INR:'₹'};
+var ICOC=null,icoQ=[],icoBusy=false,icoFail={};
+function icoCache(){if(!ICOC){try{ICOC=JSON.parse(localStorage.getItem('strata-ico')||'{}')}catch(e){ICOC={}}}return ICOC}
+function icoSave(){try{localStorage.setItem('strata-ico',JSON.stringify(ICOC))}catch(e){}}
+function icoNeed(s){
+  if(!OFFLINE||window.STRATA_NOICON||!/^[A-Z0-9]{2,12}$/.test(s))return;
+  if(s in icoCache()||icoQ.indexOf(s)>=0||(icoFail[s]||0)>2)return;
+  icoQ.push(s);icoRun();
+}
+function icoPaint(s,url){
+  var els=document.querySelectorAll('.ico[data-y="'+s+'"]');
+  for(var i=0;i<els.length;i++)if(url&&!els[i].querySelector('img')){var im=document.createElement('img');im.alt='';im.decoding='async';im.src=url;els[i].appendChild(im)}
+}
+function icoRun(){
+  if(icoBusy||!icoQ.length)return;
+  icoBusy=true;var s=icoQ.shift(),wait=2200;
+  fetch('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(s)).then(function(r){if(!r.ok)throw new Error('http');return r.json()}).then(function(j){
+    var best=null;
+    (j.coins||[]).forEach(function(c){if(String(c.symbol).toUpperCase()===s&&c.market_cap_rank&&(!best||c.market_cap_rank<best.market_cap_rank))best=c});
+    var url=best&&(best.large||best.thumb)||0;
+    icoCache()[s]=url;icoSave();icoPaint(s,url);
+  }).catch(function(){icoFail[s]=(icoFail[s]||0)+1;wait=20000;if(icoFail[s]<=2)setTimeout(function(){icoNeed(s)},30000)}).then(function(){icoBusy=false;setTimeout(icoRun,wait)});
+}
 function icoHTML(r){
-  var s=String(r.sym||'').toUpperCase(),k=r.cls,txt=s.replace(/[^A-Z0-9]/g,'').slice(0,3)||'?',col='',img='';
+  var s=String(r.sym||'').toUpperCase(),k=r.cls,txt=s.replace(/[^A-Z0-9]/g,'').slice(0,3)||'?',col='',img='',y='';
   if(k==='commodity'&&METAL[s]){txt=METAL[s][0];col=METAL[s][1]}
   else if(k==='cash')txt=CSYM[s]||txt;
-  else if(k==='crypto'&&OFFLINE&&/^[A-Z0-9]{2,12}$/.test(s))img='<img alt="" loading="lazy" decoding="async" data-s="'+s.toLowerCase()+'" data-n="0" src="'+CICON[0].replace('%s',s.toLowerCase())+'">';
-  return '<span class="ico" style="--k:'+(col||'var(--c-'+k+')')+'" aria-hidden="true"><b>'+esc(txt)+'</b>'+img+'</span>';
+  else if(k==='crypto'&&OFFLINE){
+    var u=icoCache()[s];
+    if(u)img='<img alt="" decoding="async" src="'+esc(u)+'">';
+    else if(u===undefined){icoNeed(s)}
+    y=' data-y="'+esc(s)+'"';
+  }
+  return '<span class="ico"'+y+' style="--k:'+(col||'var(--c-'+k+')')+'" aria-hidden="true"><b>'+esc(txt)+'</b>'+img+'</span>';
 }
-document.addEventListener('error',function(e){
-  var t=e.target;if(!t||t.tagName!=='IMG'||!t.dataset||!t.dataset.s)return;
-  var n=(+t.dataset.n||0)+1;
-  if(n<CICON.length){t.dataset.n=n;t.src=CICON[n].replace('%s',t.dataset.s)}else t.remove();
-},true);
 function costLine(r){
   if(!(r.ck>0))return '';
   var full=r.ak>=r.amount-1e-9,avg=r.ak>0?r.ck/r.ak:null;
