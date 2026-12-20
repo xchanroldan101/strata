@@ -318,7 +318,6 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
       <span>Strata</span>
     </a>
     <div class="tools">
-      <button type="button" class="pill" id="curbtn" data-act="money" aria-label="Display currency and rates">USD</button>
       
     </div>
   </header>
@@ -369,7 +368,7 @@ var S={tab:'home',mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',c
 var sheet=null,opener=null,toastT=null,undo=null;
 
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
-function lsSet(){try{localStorage.setItem(LS,JSON.stringify({docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui}))}catch(e){}}
+function lsSet(){try{localStorage.setItem(LS,JSON.stringify({docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme}))}catch(e){}}
 
 /* ---------- formatting ---------- */
 var nfc={},dgc={};
@@ -534,7 +533,7 @@ function dropDoc(id){
 }
 function savePrefs(){
   lsSet();
-  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,group:S.group!==false,ui:S.ui==='simple'?'simple':'adv'}).catch(onWriteErr);
+  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
   return Promise.resolve();
 }
 function savePrices(rec,quiet){
@@ -628,6 +627,9 @@ function holdRow(h,cur,opt){
    +(h.noPx?noPxNote():'')
    +tags+'</div></div>';
 }
+function applyTheme(){
+  try{var r=document.documentElement;if(S.theme==='light'||S.theme==='dark')r.setAttribute('data-theme',S.theme);else r.removeAttribute('data-theme')}catch(e){}
+}
 function simple(){return S.ui==='simple'}
 function modeNote(){return '<p>'+(simple()?'Simple view. <button type="button" class="link" data-act="ui">Show everything</button> (accounts, chart, grouping, auto refresh).':'Advanced view. <button type="button" class="link" data-act="ui">Switch to the simple view</button>')+'</p>'}
 function groupOn(){return simple()||S.group!==false}
@@ -706,12 +708,9 @@ function viewMe(){
   var busy=S.pricing&&!S.pricing.silent;
   var h='<section class="main set"><div class="sech"><h2>Me</h2></div>';
   h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total</small></span><button type="button" class="btn sm" data-act="money">Rates</button></div>'+curSwitch()+'</div>';
+  h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
   h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds the chart, accounts and grouping')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
-  if(S.psample||S.mcp){
-    h+='<div class="card"><div class="srow"><span><b>Prices</b><small>'+(busy?'Refreshing now':'Update every price now')+'</small></span>'+(busy?'<button type="button" class="btn sm" disabled>Refreshing…</button>':'<button type="button" class="btn sm pri" data-act="prices">Refresh prices</button>')+'</div>';
-    if(canAuto())h+='<div class="srow"><span><b>Auto refresh</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div>';
-    h+='</div>';
-  }
+  if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
 }
 function viewHome(){
@@ -727,7 +726,7 @@ function viewHome(){
    +(cl.length&&!simple()?coreHTML(cl,tot,S.disp):'')
    +priceBar()+'</div></section>';
   h+='<section class="main">'+(demo?demoBanner():'');
-  h+='<div class="sech"><h2>Portfolios</h2><button type="button" class="btn sm" data-act="add">Add portfolio</button></div><div class="list">'
+  h+='<div class="sech"><h2>Portfolios</h2><small>'+plural(sts.length,'portfolio')+'</small></div><div class="list">'
    +sts.map(function(st){
      var cv=conv(st.total,st.cur,S.disp),t=cv===null?st.total:cv,share=(cv!==null&&tot>0)?cv/tot*100:null;
      var cm={};st.hs.forEach(function(x){var v=conv(+x.value||0,st.cur,S.disp);cm[x.cls]=(cm[x.cls]||0)+(v===null?+x.value||0:v)});
@@ -768,8 +767,7 @@ function viewOne(p){
    +((fin(p.totalPnl)||fin(p.invested))&&!st.coinCost?'<p class="sub">Only a portfolio-wide gain or loss was available, so buy prices per holding are unknown. Add what you paid under Edit holdings.</p>':'')
    +(cl.length&&!simple()?coreHTML(cl,st.total,cur):'')
    +'</div>'
-   +'<div class="acts" style="margin-top:14px">'+(S.sample?'<button type="button" class="btn pri" data-act="shot" data-id="'+esc(p.id)+'">Update from screenshot</button>':'')
-   +'<button type="button" class="btn'+(S.sample?'':' pri')+'" data-act="edit" data-id="'+esc(p.id)+'">Edit holdings</button>'
+   +'<div class="acts" style="margin-top:14px">'+'<button type="button" class="btn pri" data-act="edit" data-id="'+esc(p.id)+'">Edit holdings</button>'
    +'<button type="button" class="btn" data-act="pset" data-id="'+esc(p.id)+'">Portfolio settings</button></div>'
    +(S.psample&&!demo?'<div style="margin-top:12px">'+priceBar().replace(/^<div class="pricebar">/,'<div class="pricebar" style="border-top:0;padding-top:0;margin-top:0">')+'</div>':'')
    +'</section><section class="main">'+(demo?demoBanner():'');
@@ -805,8 +803,7 @@ function plusHTML(){
 function renderNav(){
   var n=$('#navs'),list=docs(),h='<button type="button" data-view="all" aria-current="'+(S.view==='all')+'">All</button>';
   list.forEach(function(d){h+='<button type="button" data-view="'+esc(d.id)+'" aria-current="'+(S.view===d.id)+'">'+esc(d.name)+'</button>'});
-  h+='<button type="button" class="add" data-act="add">+ Add</button>';
-  n.innerHTML=h;n.hidden=(S.view==='all'&&S.tab!=='home');
+  n.innerHTML=h;n.hidden=(S.view==='all');
   var cur=$('#curbtn');if(cur)cur.textContent=S.disp||'USD';
 }
 var installEv=null;
@@ -842,7 +839,7 @@ function render(){
   if(S.want&&S.view==='all'&&getDoc(S.want)){S.view=S.want;S.want=null}
   if(S.want&&S.ready&&!isDemo())S.want=null;
   if(S.view!=='all'&&!getDoc(S.view))S.view='all';
-  renderNav();renderTabs();
+  applyTheme();renderNav();renderTabs();
   var d=S.view==='all'?null:getDoc(S.view);
   var ib=installBanner();
   $('#view').innerHTML=(ib||backupBanner())+(!S.ready&&!plist().length?loading():(d?viewOne(d):viewAll()));
@@ -2185,6 +2182,7 @@ document.addEventListener('click',function(e){
   else if(a==='ui'){var to=t.dataset.to;S.ui=(to==='simple'||to==='adv')?to:(simple()?'adv':'simple');savePrefs();render()}
   else if(a==='tab'){var tb=t.dataset.tab;if(tb==='home'||tb==='assets'||tb==='me'){S.tab=tb;S.view='all';S.cls=null;try{history.replaceState(null,'','#all')}catch(x){}render();try{window.scrollTo(0,0)}catch(x){}}}
   else if(a==='plus')openSheet({kind:'plus'});
+  else if(a==='theme'){var th=t.dataset.to;if(th==='auto'||th==='light'||th==='dark'){S.theme=th;savePrefs();render()}}
   else if(a==='auto'){var ato=t.dataset.to;S.auto=(ato==='on'||ato==='off')?ato==='on':!autoOn();S.autoStop=false;S.autoFails=0;savePrefs();clearTimeout(autoT);autoT=null;S.nextAt=0;if(autoOn())autoSchedule(400);render()}
   else if(a==='noinst'){try{localStorage.setItem('strata-noinst','1')}catch(x){}render()}
   else if(a==='install'){var ie=installEv;installEv=null;render();if(ie){try{ie.prompt()}catch(x){}}}
@@ -2292,6 +2290,7 @@ function applyPrefs(p){
   if(typeof p.auto==='boolean'&&(OFFLINE||p.av===2))S.auto=p.auto;
   if(typeof p.group==='boolean')S.group=p.group;
   if(p.ui==='simple'||p.ui==='adv')S.ui=p.ui;
+  if(p.theme==='light'||p.theme==='dark'||p.theme==='auto')S.theme=p.theme;
 }
 function applyPrices(p){
   if(!(p&&p.prices&&typeof p.prices==='object'&&typeof p.asOf==='string'&&(!S.prices||Date.parse(p.asOf)>=Date.parse(S.prices.asOf))))return;
@@ -2357,6 +2356,7 @@ function start(){
     if(typeof cache.auto==='boolean'&&(OFFLINE||cache.av===2))S.auto=cache.auto;
     if(typeof cache.group==='boolean')S.group=cache.group;
     if(cache.ui==='simple'||cache.ui==='adv')S.ui=cache.ui;
+    if(cache.theme==='light'||cache.theme==='dark'||cache.theme==='auto')S.theme=cache.theme;
     if(cache.prices)applyPrices(cache.prices);
     if(Object.keys(S.docs).length)S.ready=true;
   }
