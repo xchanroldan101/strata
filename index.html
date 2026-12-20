@@ -87,6 +87,7 @@ h1,h2,h3{text-wrap:balance}
 
 .navs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
 .navs::-webkit-scrollbar{display:none}
+.navs[hidden]{display:none}
 .navs button{flex:none;min-height:38px;padding:8px 15px;border:1px solid var(--line);border-radius:999px;background:transparent;font-weight:600;white-space:nowrap}
 .navs button[aria-current="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .navs button.add{border-style:dashed;color:var(--mute)}
@@ -272,6 +273,35 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
 #toast.on{display:flex}
 #toast button{border:0;background:none;color:inherit;font-weight:800;text-decoration:underline;padding:0}
 
+.app{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.list{display:grid;gap:10px;background:none;border:0;border-radius:0;overflow:visible}
+.list>.row,.list>.row:first-child,.list>.prow{border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.list>.prow{overflow:hidden}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabbar .tb{display:flex;width:100%;max-width:520px}
+#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:58px;padding:8px 4px 7px;border:0;background:none;color:var(--mute);font:700 11px var(--sans)}
+#tabbar button[aria-current="true"]{color:var(--ink)}
+#tabbar svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabbar .plus .c{width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 4px 14px var(--shade)}
+#tabbar .plus svg{stroke-width:2.4}
+#toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+.set{display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.card .srow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card .srow+.srow,.card .curs+.srow{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.card .srow b{display:block;font-weight:700}
+.card .srow small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.card .curs{margin-top:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.seg button{border:0;background:none;padding:8px 14px;font-weight:700;min-height:36px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.plus-sheet{display:grid;gap:10px}
+.pbtn{display:block;width:100%;text-align:left;padding:14px;border:1px dashed var(--line);border-radius:16px;background:none}
+.pbtn small{display:block;color:var(--mute);font-weight:500;margin-top:2px}
+.pcard{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:10px}
+.pcard .pn{font-weight:800}
+.pcard .acts{display:flex;gap:8px;flex-wrap:wrap}
+
 @media (min-width:900px){
   .app{max-width:1060px}
   .cols{grid-template-columns:392px minmax(0,1fr);gap:28px;align-items:start}
@@ -304,6 +334,7 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<nav id="tabbar" aria-label="Main"></nav>
 <div id="lock" class="lockscr" role="dialog" aria-modal="true" aria-label="Strata is locked" hidden><div class="lockbox" id="lock-body"></div></div>
 
 <script>
@@ -333,7 +364,7 @@ function curName(c){try{return new Intl.DisplayNames(undefined,{type:'currency'}
 var LS='strata-v1';
 var OFFLINE=!!window.STRATA_STANDALONE;
 var AUTO_MS=+window.STRATA_AUTO_MS||30000,autoT=null;
-var S={mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
+var S={tab:'home',mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
   sample:null,imgs:null,psample:null,pricing:null,pmsg:'',col:null,unsub:null,fk:null};
 var sheet=null,opener=null,toastT=null,undo=null;
 
@@ -652,6 +683,38 @@ function curSwitch(){
   }).join('')+'<button type="button" class="more" data-act="money" aria-label="Add another currency" title="Add another currency">+</button></div>';
 }
 function viewAll(){
+  if(S.tab==='me')return viewMe();
+  if(S.tab==='assets')return viewAssets();
+  return viewHome();
+}
+function holdList(rows,tot){
+  return '<div class="list">'+rows.map(function(r){
+    var share=tot>0?r.v/tot*100:0;
+    return '<div class="row"><i class="mark pt-'+r.cls+'"></i><div class="rb"><div class="r1"><span class="sym"><b>'+esc(r.sym)+'</b>'+(nameOf(r)?'<em>'+esc(nameOf(r))+'</em>':'')+'</span><span class="val">'+money(r.v,S.disp)+'</span></div>'
+     +'<div class="r2"><span>'+amt(r.amount)+' · '+(share<0.1?'<0.1':share.toFixed(1))+'%</span><span>'+esc(r.from.join(' · '))+'</span></div></div></div>';
+  }).join('')+'</div>';
+}
+function viewAssets(){
+  var sts=docs().map(pstats);
+  if(!S.ready&&!sts.length)return loading();
+  var tot=aggregate(sts).total,rows=consolidate(sts).filter(function(r){return !S.cls||r.cls===S.cls});
+  var h='<section class="main"><div class="sech"><h2>All assets</h2><small>'+plural(rows.length,'asset')+'</small></div>'+filterBar();
+  h+=rows.length?holdList(rows,tot):'<div class="empty"><p>'+(S.cls?'Nothing in this class yet.':'No assets yet. Tap Add to enter your first.')+'</p></div>';
+  return h+'</section>';
+}
+function viewMe(){
+  var busy=S.pricing&&!S.pricing.silent;
+  var h='<section class="main set"><div class="sech"><h2>Me</h2></div>';
+  h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total</small></span><button type="button" class="btn sm" data-act="money">Rates</button></div>'+curSwitch()+'</div>';
+  h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds the chart, accounts and grouping')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
+  if(S.psample||S.mcp){
+    h+='<div class="card"><div class="srow"><span><b>Prices</b><small>'+(busy?'Refreshing now':'Update every price now')+'</small></span>'+(busy?'<button type="button" class="btn sm" disabled>Refreshing…</button>':'<button type="button" class="btn sm pri" data-act="prices">Refresh prices</button>')+'</div>';
+    if(canAuto())h+='<div class="srow"><span><b>Auto refresh</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div>';
+    h+='</div>';
+  }
+  return h+'</section>';
+}
+function viewHome(){
   var sts=docs().map(pstats),demo=isDemo();
   if(!S.ready&&!sts.length)return loading();
   var ag=aggregate(sts),tot=ag.total,cl=classList(ag.classes,ag.pm);
@@ -674,14 +737,10 @@ function viewAll(){
       +'<div class="r2"><span>'+plural(st.hs.length,'holding')+(share!==null?' · '+share.toFixed(0)+'% of total':'')+(st.cur!==S.disp?' · '+esc(st.cur):'')+'</span>'+pn+'</div>'
       +miniBar(classList(cm),t)+'</a>';
    }).join('')+'</div>';
-  var rows=consolidate(sts).filter(function(r){return !S.cls||r.cls===S.cls});
-  h+='<div class="sech" style="margin-top:22px"><h2>All holdings</h2><small>'+plural(rows.length,'asset')+'</small></div>'+filterBar();
-  if(!rows.length)h+='<div class="empty"><p>Nothing in this class yet.</p></div>';
-  else h+='<div class="list">'+rows.map(function(r){
-    var share=tot>0?r.v/tot*100:0;
-    return '<div class="row"><i class="mark pt-'+r.cls+'"></i><div class="rb"><div class="r1"><span class="sym"><b>'+esc(r.sym)+'</b>'+(nameOf(r)?'<em>'+esc(nameOf(r))+'</em>':'')+'</span><span class="val">'+money(r.v,S.disp)+'</span></div>'
-     +'<div class="r2"><span>'+amt(r.amount)+' · '+(share<0.1?'<0.1':share.toFixed(1))+'%</span><span>'+esc(r.from.join(' · '))+'</span></div></div></div>';
-  }).join('')+'</div>';
+  var rows=consolidate(sts);
+  if(rows.length){
+    h+='<div class="sech" style="margin-top:22px"><h2>Top holdings</h2>'+(rows.length>5?'<button type="button" class="link" data-act="tab" data-tab="assets">See all '+rows.length+'</button>':'<small>'+plural(rows.length,'asset')+'</small>')+'</div>'+holdList(rows.slice(0,5),tot);
+  }
   return h+'</section></div>';
 }
 function acctSummary(st){
@@ -727,11 +786,27 @@ function viewOne(p){
   if(!any)h+='<div class="empty"><p>Nothing in this class yet.</p></div>';
   return h+'</section></div>';
 }
+function tabIcon(k){
+  var d={home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',assets:'<path d="M5 20v-8M12 20V5M19 20v-5"/>',plus:'<path d="M12 5v14M5 12h14"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'}[k];
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+}
+function renderTabs(){
+  var cur=S.view!=='all'?'home':(S.tab||'home'),el=$('#tabbar');if(!el)return;
+  function b(k,l,plus){return '<button type="button" '+(plus?'class="plus" data-act="plus" aria-label="Add"':'data-act="tab" data-tab="'+k+'" aria-current="'+(cur===k)+'"')+'>'+(plus?'<span class="c">'+tabIcon(k)+'</span>':tabIcon(k))+'<span>'+l+'</span></button>'}
+  el.innerHTML='<div class="tb">'+b('home','Home')+b('assets','Assets')+b('plus','Add',true)+b('me','Me')+'</div>';
+}
+function plusHTML(){
+  var cur=S.view!=='all'?getDoc(S.view):null,l=cur?[cur]:plist(),h='<div class="plus-sheet">';
+  l.slice(0,8).forEach(function(d){
+    h+='<div class="pcard"><div class="pn">'+esc(d.name)+'</div><div class="acts">'+(S.sample?'<button type="button" class="btn sm pri" data-act="shot" data-id="'+esc(d.id)+'">Update from screenshot</button>':'')+'<button type="button" class="btn sm'+(S.sample?'':' pri')+'" data-act="edit" data-id="'+esc(d.id)+'">Add or edit holdings</button></div></div>';
+  });
+  return h+'<button type="button" class="pbtn" data-act="add"><b>New portfolio</b><small>For you, or for someone else</small></button></div>';
+}
 function renderNav(){
   var n=$('#navs'),list=docs(),h='<button type="button" data-view="all" aria-current="'+(S.view==='all')+'">All</button>';
   list.forEach(function(d){h+='<button type="button" data-view="'+esc(d.id)+'" aria-current="'+(S.view===d.id)+'">'+esc(d.name)+'</button>'});
   h+='<button type="button" class="add" data-act="add">+ Add</button>';
-  n.innerHTML=h;
+  n.innerHTML=h;n.hidden=(S.view==='all'&&S.tab!=='home');
   var cur=$('#curbtn');if(cur)cur.textContent=S.disp||'USD';
 }
 var installEv=null;
@@ -756,23 +831,22 @@ function footer(){
   if(OFFLINE)return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+installNote()
    +'<p>Your portfolios are saved in this browser only. <button type="button" class="link" data-act="export">Export a backup</button> · <button type="button" class="link" data-act="import">Import a backup</button></p>'
    +'<details class="how"'+(S.howOpen?' open':'')+'><summary>How prices work</summary><p>Refresh prices asks Hyperliquid, OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT or USDC and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Hyperliquid\'s 24/7 markets, then Binance\'s, priced per troy ounce, and so do oil and any US stock that either lists. Whatever they do not list goes through Strata\'s own small price relay, which sees only the tickers: it reads the Philippine Stock Exchange\'s own website for Philippine stocks, and Yahoo Finance for most funds and stocks on other markets. A coin that is not in the app\'s built-in list is found by its ticker with a CoinGecko search. Only tickers are sent, never your amounts. Anything else keeps the values you last typed. Philippine stocks are quoted in pesos and converted at the saved exchange rate, using the last traded price. For a stock on another market, type its Yahoo ticker with the market ending, such as VOD.L. When you type in the Symbol box, what you typed there is sent to CoinGecko (coins) or to the relay (stocks and funds) to suggest matches.</p></details>'
-   +modeNote()
    +lockNote()
    +'<p>Values are for tracking only and are not financial advice, and prices can be late or wrong. Strata does not buy, sell, hold or move any money or crypto. <a class="link" href="privacy.html">Privacy and terms</a></p>';
   var mode=S.mode==='cloud'?'Your portfolios are saved privately to your account. Anyone else who opens this page sees only their own.'
     :S.mode==='local'?'Your portfolios are saved on this device only.':'';
   var disp='Values are for tracking only and are not financial advice.'+(S.psample?' Refresh prices sends your ticker symbols, not amounts, to a web search for anything CoinGecko does not price, which uses a little of your Claude usage each time. Auto refresh is off until you turn it on, and then does the same every 30 seconds. Prices can differ a little from your broker.':'');
-  return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+(mode?'<p>'+esc(mode)+'</p>':'')+modeNote()+'<p>'+esc(disp)+'</p>';
+  return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+(mode?'<p>'+esc(mode)+'</p>':'')+'<p>'+esc(disp)+'</p>';
 }
 function render(){
   if(S.want&&S.view==='all'&&getDoc(S.want)){S.view=S.want;S.want=null}
   if(S.want&&S.ready&&!isDemo())S.want=null;
   if(S.view!=='all'&&!getDoc(S.view))S.view='all';
-  renderNav();
+  renderNav();renderTabs();
   var d=S.view==='all'?null:getDoc(S.view);
   var ib=installBanner();
   $('#view').innerHTML=(ib||backupBanner())+(!S.ready&&!plist().length?loading():(d?viewOne(d):viewAll()));
-  $('#foot').innerHTML=footer();
+  $('#foot').innerHTML=(S.view==='all'&&S.tab==='me')?footer():'';
   if(!autoT&&!S.pricing&&autoWanted())autoSchedule(S.lastRefreshAt?Math.max(800,AUTO_MS-(Date.now()-S.lastRefreshAt)):Math.min(1200,AUTO_MS));
   if(S.fk){var e=$('[data-fk="'+S.fk+'"]')||$('[data-cls="'+S.fk+'"]');if(e&&e.focus)try{e.focus()}catch(x){}S.fk=null}
 }
@@ -800,6 +874,7 @@ function renderSheet(){
   else if(sheet.kind==='shot'){t.textContent='Update '+nm;b.innerHTML=sheet.step==='pick'?shotPick():sheet.step==='reading'?shotReading():shotReview()}
   else if(sheet.kind==='edit'){t.textContent='Edit '+nm;b.innerHTML=editHTML()}
   else if(sheet.kind==='pset'){t.textContent='Portfolio settings';b.innerHTML=psetHTML(p)}
+  else if(sheet.kind==='plus'){t.textContent='Add';b.innerHTML=plusHTML()}
   else if(sheet.kind==='money'){t.textContent='Currency and rates';b.innerHTML=moneyHTML()}
 }
 function currencyOptions(sel,extra){
@@ -2040,12 +2115,12 @@ function setupImport(){
 }
 
 /* ---------- events ---------- */
-function go(v){S.view=v;S.cls=null;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
+function go(v){S.view=v;S.cls=null;if(v==='all')S.tab='home';try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
 function sheetField(sel){return $(sel,$('#sheet-body'))}
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-act],[data-view],[data-cls]');if(!t)return;
   if(t.dataset.view&&!t.dataset.act){e.preventDefault();go(t.dataset.view);return}
-  if(t.dataset.cls&&!t.dataset.act){S.cls=S.cls===t.dataset.cls?null:t.dataset.cls;S.fk=t.dataset.cls;render();return}
+  if(t.dataset.cls&&!t.dataset.act){S.cls=S.cls===t.dataset.cls?null:t.dataset.cls;if(S.view==='all'&&S.cls)S.tab='assets';S.fk=t.dataset.cls;render();return}
   var a=t.dataset.act,id=t.dataset.id;
   if(a==='add')openSheet({kind:'add'});
   else if(a==='shot')openShot(id);else if(a==='edit')openEdit(id);
@@ -2107,8 +2182,10 @@ document.addEventListener('click',function(e){
   }
   else if(a==='prices'){S.autoStop=false;S.autoFails=0;refreshPrices()}
   else if(a==='group'){S.group=!groupOn();savePrefs();render()}
-  else if(a==='ui'){S.ui=simple()?'adv':'simple';savePrefs();render()}
-  else if(a==='auto'){S.auto=!autoOn();S.autoStop=false;S.autoFails=0;savePrefs();clearTimeout(autoT);autoT=null;S.nextAt=0;if(autoOn())autoSchedule(400);render()}
+  else if(a==='ui'){var to=t.dataset.to;S.ui=(to==='simple'||to==='adv')?to:(simple()?'adv':'simple');savePrefs();render()}
+  else if(a==='tab'){var tb=t.dataset.tab;if(tb==='home'||tb==='assets'||tb==='me'){S.tab=tb;S.view='all';S.cls=null;try{history.replaceState(null,'','#all')}catch(x){}render();try{window.scrollTo(0,0)}catch(x){}}}
+  else if(a==='plus')openSheet({kind:'plus'});
+  else if(a==='auto'){var ato=t.dataset.to;S.auto=(ato==='on'||ato==='off')?ato==='on':!autoOn();S.autoStop=false;S.autoFails=0;savePrefs();clearTimeout(autoT);autoT=null;S.nextAt=0;if(autoOn())autoSchedule(400);render()}
   else if(a==='noinst'){try{localStorage.setItem('strata-noinst','1')}catch(x){}render()}
   else if(a==='install'){var ie=installEv;installEv=null;render();if(ie){try{ie.prompt()}catch(x){}}}
   else if(a==='export')exportBackup();
