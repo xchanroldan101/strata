@@ -591,7 +591,7 @@ function savePrices(rec,quiet){
 
 /* ---------- the core ---------- */
 var CH=208;
-var CHARTS=['stack','donut','bars','tree','pnl'];
+var CHARTS=['stack','donut','bars','tree','pnl','top'];
 function squarify(items,W,H){
   var tot=items.reduce(function(a,i){return a+i.v},0),sc=W*H/tot,q=items.map(function(i){return {it:i,a:i.v*sc}}),out=[],x=0,y=0,w=W,h=H,row=[];
   function worst(r,side){var sm=0,mx=0,mn=1e18;r.forEach(function(e){sm+=e.a;if(e.a>mx)mx=e.a;if(e.a<mn)mn=e.a});return Math.max(side*side*mx/(sm*sm),sm*sm/(side*side*mn))}
@@ -607,6 +607,13 @@ function squarify(items,W,H){
   }
   if(row.length)lay();
   return out;
+}
+function topHTML(sts){
+  var all=consolidate(sts).filter(function(r){return r.v>0}),tot=all.reduce(function(a,r){return a+r.v},0);
+  if(!all.length||!(tot>0))return '';
+  var top=all.slice(0,10),mx=top[0].v,sel=S.cls;
+  return '<div class="rbars" aria-label="Biggest holdings">'+top.map(function(r){var sh=r.v/tot*100;
+    return '<button type="button" class="rb2'+(sel===r.cls?' sel':'')+'" data-cls="'+r.cls+'" aria-pressed="'+(sel===r.cls)+'"><span class="rb2h"><b>'+esc(r.sym)+'</b><span>'+money(r.v,S.disp,true)+' · '+(sh<1?'<1':Math.round(sh))+'%</span></span><span class="rb2t"><i style="width:'+Math.max(r.v/mx*100,1.5).toFixed(2)+'%;background:var(--c-'+r.cls+')"></i></span></button>'}).join('')+(all.length>10?'<p class="sub" style="margin:6px 2px 0;font-size:12px">Showing 10 of '+all.length+'. Bars are sized against the biggest.</p>':'')+'</div>';
 }
 function treeHTML(sts){
   var all=consolidate(sts).filter(function(r){return r.v>0}),tot=all.reduce(function(a,r){return a+r.v},0);
@@ -651,6 +658,7 @@ function barsHTML(list,tot,cur){
 function coreHTML(list,total,cur,sts){
   if(S.chart==='tree'&&sts)return treeHTML(sts);
   if(S.chart==='pnl'&&sts)return pnlBarsHTML(sts);
+  if(S.chart==='top'&&sts)return topHTML(sts);
   if(S.chart==='donut')return donutHTML(list,total||1,cur);
   if(S.chart==='bars')return barsHTML(list,total||1,cur);
   var tot=total||1,min=8,fixed=0,free=0;
@@ -904,7 +912,7 @@ function viewMe(){
   h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total</small></span><button type="button" class="btn sm" data-act="money">Rates</button></div>'+curSwitch()+'</div>';
   h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
   h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds the chart, accounts and grouping')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
-  if(!simple())h+='<div class="card"><div class="srow col"><span><b>Chart</b><small>How your portfolio is drawn</small></span><span class="seg grid" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
+  if(!simple())h+='<div class="card"><div class="srow col"><span><b>Chart</b><small>How your portfolio is drawn</small></span><span class="seg grid" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss'],['top','Top assets']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
   if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
 }
