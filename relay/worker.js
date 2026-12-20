@@ -21,9 +21,11 @@ async function yahoo(sym) {
       const m = ((await r.json()).chart?.result || [])[0]?.meta;
       let price = Number(m?.regularMarketPrice), cur = String(m?.currency || '');
       if (!(price > 0) || !isFinite(price) || !cur) continue;
+      const prev = Number(m.chartPreviousClose ?? m.previousClose);
+      const chg = prev > 0 && isFinite(prev) ? Math.round(((price - prev) / prev) * 10000) / 100 : null;
       if (cur === 'GBp' || cur === 'GBX') { price /= 100; cur = 'GBP'; }
       const t = Number(m.regularMarketTime);
-      return { price, currency: cur.toUpperCase(), t: t > 0 ? new Date(t * 1000).toISOString() : null, src: 'Yahoo' };
+      return { price, currency: cur.toUpperCase(), t: t > 0 ? new Date(t * 1000).toISOString() : null, src: 'Yahoo', chg };
     } catch (e) { /* try the next host */ }
   }
   return null;
