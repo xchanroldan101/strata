@@ -96,10 +96,10 @@ h1,h2,h3{text-wrap:balance}
 .hero{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:20px 18px 16px}
 .lbl{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:600}
 .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 10.5px/1.5 var(--mono);letter-spacing:.04em;text-transform:uppercase}
-.big{margin-top:6px;font:600 clamp(27px,8.4vw,40px)/1.1 var(--mono);letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.big{margin-top:6px;font:600 clamp(27px,8.4vw,40px)/1.1 var(--sans);letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .sub{margin-top:6px;color:var(--mute);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--raise);border:1px solid var(--line);font:500 12px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--raise);border:1px solid var(--line);font:500 12px/1.3 var(--sans);font-variant-numeric:tabular-nums}
 .chip.up{color:var(--up);background:var(--up-bg);border-color:transparent}
 .chip.dn{color:var(--dn);background:var(--dn-bg);border-color:transparent}
 .up{color:var(--up)} .dn{color:var(--dn)}
@@ -138,7 +138,7 @@ h1,h2,h3{text-wrap:balance}
 .curs{display:inline-flex;gap:2px;margin-top:12px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
 .curs button{min-height:30px;min-width:54px;padding:6px 13px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:500 12px/1 var(--mono);letter-spacing:.02em;cursor:pointer}
 .curs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.curs button.more{min-width:34px;padding:6px 10px;font-size:15px}
+.curs button.more{min-width:34px;padding:6px 12px;font-size:13px}
 .curlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .curlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;font-size:13.5px}
 .curlist li+li{border-top:1px solid var(--line)}
@@ -167,9 +167,9 @@ h1,h2,h3{text-wrap:balance}
 .sym{display:flex;align-items:baseline;gap:8px;min-width:0}
 .sym b{font-weight:800;letter-spacing:-.01em}
 .sym em{font-style:normal;font-weight:500;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.val{font:600 14px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
-.r2{margin-top:3px;color:var(--mute);font:500 12px/1.4 var(--mono);font-variant-numeric:tabular-nums}
-.r3{margin-top:3px;color:var(--mute);font:500 11.5px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+.val{font:600 14px var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.r2{margin-top:3px;color:var(--mute);font:500 12px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.r3{margin-top:3px;color:var(--mute);font:500 11.5px/1.4 var(--sans);font-variant-numeric:tabular-nums}
 .r2 span,.r3 span{min-width:0}
 .r2 span:last-child{white-space:nowrap;text-align:right}
 .r3{display:block}
@@ -227,7 +227,10 @@ button.row:hover,.prow:hover{background:var(--raise)}
 .in.num{font-family:var(--mono);font-size:13.5px}
 select.in{appearance:auto}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err:empty{display:none}
 .err{min-height:20px;color:var(--dn);font-size:13px;margin:4px 0 8px}
+.hist svg{display:block;width:100%;height:84px}
+.ro{font-size:15px;padding:2px 0 4px}
 .note{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line);font-size:13px}
 .files{margin:12px 0;padding:0;list-style:none;display:grid;gap:6px;font:500 12.5px var(--mono);color:var(--mute)}
 .filebtn{position:relative;overflow:hidden}
@@ -374,7 +377,7 @@ var S={tab:'home',mv:'all',per:'24h',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:nu
 var sheet=null,opener=null,toastT=null,undo=null;
 
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
-function lsSet(){try{localStorage.setItem(LS,JSON.stringify({docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme,chg:S.chg,chgAt:S.chgAt}))}catch(e){}}
+function lsSet(){try{localStorage.setItem(LS,JSON.stringify({snaps:S.snaps,docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme,chg:S.chg,chgAt:S.chgAt}))}catch(e){}}
 
 /* ---------- formatting ---------- */
 var nfc={},dgc={};
@@ -540,7 +543,7 @@ function dropDoc(id){
 }
 function savePrefs(){
   lsSet();
-  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
+  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,snaps:S.snaps||{},group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
   return Promise.resolve();
 }
 function savePrices(rec,quiet){
@@ -689,7 +692,7 @@ function curSwitch(){
   return '<div class="curs" role="group" aria-label="Show totals in">'+cs.map(function(c){
     var ok=rate(c)!==null;
     return '<button type="button" data-act="'+(ok?'setcur':'money')+'" data-cur="'+esc(c)+'" aria-pressed="'+(c===S.disp?'true':'false')+'"'+(ok?'':' title="Add the exchange rate first"')+'>'+esc(c)+'</button>';
-  }).join('')+'<button type="button" class="more" data-act="money" aria-label="Add another currency" title="Add another currency">+</button></div>';
+  }).join('')+'<button type="button" class="more" data-act="money" aria-label="Add, edit or remove currencies" title="Add, edit or remove currencies">Edit</button></div>';
 }
 function viewAll(){
   if(S.tab==='me')return viewMe();
@@ -807,6 +810,7 @@ function viewHome(){
   var sts=docs().map(pstats),demo=isDemo();
   if(!S.ready&&!sts.length)return loading();
   var ag=aggregate(sts),tot=ag.total,cl=classList(ag.classes,ag.pm);
+  if(!demo&&!ag.missing.length)recSnap(tot);
   var h='<div class="cols"><section class="side"><div class="hero"><div class="lbl">Total value'+(demo?' <span class="tag">Sample</span>':'')+'</div>'
    +'<div class="big">'+money(tot,S.disp)+'</div>'
    +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(ag.n,'holding')+'</div>'
@@ -826,6 +830,7 @@ function viewHome(){
       +'<div class="r2"><span>'+plural(st.hs.length,'holding')+(simple()?'':(share!==null?' · '+share.toFixed(0)+'% of total':'')+(st.cur!==S.disp?' · '+esc(st.cur):''))+'</span>'+pn+'</div>'
       +(simple()?'':miniBar(classList(cm),t))+'</a>';
    }).join('')+'</div>';
+  if(!simple()&&!demo)h+=histHTML();
   var rows=consolidate(sts);
   if(rows.length){
     h+='<div class="sech" style="margin-top:22px"><h2>Top holdings</h2>'+(rows.length>5?'<button type="button" class="link" data-act="tab" data-tab="assets">See all '+rows.length+'</button>':'<small>'+plural(rows.length,'asset')+'</small>')+'</div>'+holdList(rows.slice(0,5),tot);
@@ -1030,14 +1035,44 @@ function lookupRates(codes){
 }
 
 /* --- portfolio settings and delete --- */
+function ccHTML(p){
+  var c=sheet.cc,id=esc(p.id),to=c.to||'';
+  if(c.step==='pick'){
+    var def=to||((S.disp&&S.disp!==p.currency)?S.disp:(p.currency==='USD'?'PHP':'USD'));
+    return '<p class="hint">Convert <b>'+esc(p.name)+'</b> from '+esc(p.currency)+' to another currency. Every value in it, including what you paid, is converted at today\'s rate.</p>'
+     +'<div class="fld"><label for="p-newcur">Convert to</label><select id="p-newcur" class="in">'+currencyOptions(def,Object.keys(S.fx))+'</select></div>'
+     +'<p class="err" id="sheet-err" role="alert"></p>'
+     +'<div class="acts"><button type="button" class="btn pri" data-act="p-cc-next" data-id="'+id+'">Next</button><button type="button" class="btn" data-act="p-cc-x" data-id="'+id+'">Cancel</button></div>';
+  }
+  if(c.step==='rate'){
+    return '<p class="hint">Strata needs today\'s rate for '+esc(to)+' before it can convert.</p>'
+     +'<div class="fld"><label for="p-newrate">1 US dollar = ? '+esc(to)+'</label><input id="p-newrate" class="in num" inputmode="decimal" value="'+esc(c.rate||'')+'" placeholder="Exchange rate"></div>'
+     +'<p class="err" id="sheet-err" role="alert"></p>'
+     +'<div class="acts"><button type="button" class="btn pri" data-act="p-cc-rate" data-id="'+id+'">Next</button>'+(S.psample?'<button type="button" class="btn" data-act="p-cc-look" data-id="'+id+'"'+(c.looking?' disabled':'')+'>'+(c.looking?'Looking up…':'Look up rate')+'</button>':'')+'<button type="button" class="btn" data-act="p-cc-x" data-id="'+id+'">Cancel</button></div>';
+  }
+  var r=conv(1,p.currency,to);
+  return '<p class="hint">Convert <b>'+esc(p.name)+'</b> from '+esc(p.currency)+' to '+esc(to)+'? At today\'s rate, 1 '+esc(p.currency)+' = '+(r===null?'?':esc(String(+r.toPrecision(6))))+' '+esc(to)+'. Buy prices are converted at the same rate, so your gain or loss will not show how the exchange rate moved since you bought. You can undo it right after.</p>'
+   +'<p class="err" id="sheet-err" role="alert"></p>'
+   +'<div class="acts"><button type="button" class="btn pri" data-act="p-cc-go" data-id="'+id+'">Convert to '+esc(to)+'</button><button type="button" class="btn" data-act="p-cc" data-id="'+id+'">Back</button></div>';
+}
+function convertDoc(p,to){
+  var r=conv(1,p.currency,to);if(r===null)return null;
+  var nd=Object.assign({},clean(p));nd.currency=to;
+  var rd=function(v){return Math.round(v*r*100)/100};
+  nd.holdings=(p.holdings||[]).map(function(h){var o=Object.assign({},h);['value','cost','pnl'].forEach(function(k){if(fin(o[k]))o[k]=rd(o[k])});return o});
+  ['invested','totalPnl'].forEach(function(k){if(fin(nd[k]))nd[k]=rd(nd[k])});
+  return nd;
+}
 function psetHTML(p){
   if(!p)return '';
+  if(sheet.cc)return ccHTML(p);
   if(sheet.confirm){
     return '<p class="hint">Delete <b>'+esc(p.name)+'</b>? Its '+plural((p.holdings||[]).length,'holding')+' will be removed from Strata. This cannot be undone from here, but you can add the portfolio again from a screenshot.</p>'
      +'<div class="acts"><button type="button" class="btn danger" data-act="p-del-yes" data-id="'+esc(p.id)+'">Delete portfolio</button><button type="button" class="btn" data-act="p-del-no">Keep it</button></div>';
   }
   return '<div class="fld"><label for="p-name">Name</label><input id="p-name" class="in" maxlength="40" value="'+esc(p.name)+'" autocomplete="off"></div>'
-   +'<div class="fld"><label>Currency</label><div class="note" style="margin:0">'+esc(p.currency)+' · '+esc(curName(p.currency))+'. Values are stored in this currency. To use another, add a new portfolio.</div></div>'
+   +'<div class="fld"><label>Currency</label><div class="ro"><b>'+esc(p.currency)+'</b> · '+esc(curName(p.currency))+'</div>'
+   +'<button type="button" class="btn sm" data-act="p-cc" data-id="'+esc(p.id)+'">Change currency…</button></div>'
    +'<p class="err" id="sheet-err" role="alert"></p>'
    +'<div class="acts"><button type="button" class="btn pri" data-act="p-save" data-id="'+esc(p.id)+'">Save name</button></div>'
    +'<div class="danger-zone"><button type="button" class="btn danger" data-act="p-del" data-id="'+esc(p.id)+'">Delete portfolio…</button></div>';
@@ -2097,7 +2132,7 @@ function refreshPrices(opts){
 function exportBackup(){
   var ps={};plist().forEach(function(d){var c=Object.assign({},d);delete c.id;ps[d.id]=c});
   if(isDemo()||!Object.keys(ps).length){toast('Nothing to export yet');return}
-  var blob=new Blob([JSON.stringify({app:'strata',version:1,exportedAt:new Date().toISOString(),disp:S.disp,fx:S.fx,portfolios:ps},null,2)],{type:'application/json'});
+  var blob=new Blob([JSON.stringify({app:'strata',version:1,exportedAt:new Date().toISOString(),disp:S.disp,fx:S.fx,snaps:S.snaps||{},portfolios:ps},null,2)],{type:'application/json'});
   var url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='strata-backup.json';document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){try{URL.revokeObjectURL(url)}catch(e){}},4000);
@@ -2193,6 +2228,7 @@ function importBackup(text){
     if(!/^p_[A-Za-z0-9_-]{1,40}$/.test(id)||!v||typeof v!=='object'||!Array.isArray(v.holdings)||v.holdings.length>500||!/^[A-Z]{3}$/.test(String(v.currency)))return;
     S.docs[id]=Object.assign({},v,{id:id,name:String(v.name||'Portfolio').slice(0,60)});n++;
   });
+  mergeSnaps(j.snaps);
   if(j.fx&&typeof j.fx==='object')applyPrefs({fx:Object.assign({},S.fx,j.fx),disp:j.disp});
   ensureDisp();lsSet();render();
   toast(n?'Imported '+plural(n,'portfolio'):'No portfolios found in that file');
@@ -2238,6 +2274,31 @@ document.addEventListener('click',function(e){
     if(!nm){setErr('Give the portfolio a name.');return}
     if(plist().some(function(d){return d.id!==id&&d.name.toLowerCase()===nm.toLowerCase()})){setErr('You already have a portfolio called '+nm+'.');return}
     var nd=Object.assign({},clean(p),{name:nm});saveDoc(id,nd);closeSheet();toast('Renamed to '+nm);
+  }
+  else if(a==='p-cc'){sheet.cc={step:'pick',to:sheet.cc&&sheet.cc.to||''};renderSheet()}
+  else if(a==='p-cc-x'){sheet.cc=null;renderSheet()}
+  else if(a==='p-cc-next'){
+    var to=sheetField('#p-newcur').value,p0=S.docs[id];
+    if(!p0)return;
+    if(to===p0.currency){setErr('Pick a different currency.');return}
+    if(rate(p0.currency)===null){setErr('Add the exchange rate for '+p0.currency+' first (Edit next to your currencies).');return}
+    sheet.cc={step:rate(to)===null?'rate':'confirm',to:to};renderSheet();
+  }
+  else if(a==='p-cc-rate'){
+    var rv=num(sheetField('#p-newrate').value);
+    if(rv===null||rv<=0){setErr('The rate must be a number above zero.');return}
+    S.fx[sheet.cc.to]=rv;savePrefs();sheet.cc={step:'confirm',to:sheet.cc.to};renderSheet();
+  }
+  else if(a==='p-cc-look'){
+    var c9=sheet.cc,sh9=sheet;c9.rate=sheetField('#p-newrate').value;c9.looking=true;renderSheet();
+    lookupRates([c9.to]).then(function(o){if(sheet!==sh9)return;c9.looking=false;if(o[c9.to])c9.rate=String(o[c9.to]);renderSheet();setErr(o[c9.to]?'Rate found. Check it, then press Next.':'No rate came back. Type it in by hand.')})
+      .catch(function(){if(sheet!==sh9)return;c9.looking=false;renderSheet();setErr('Could not look up the rate. Type it in by hand.')});
+  }
+  else if(a==='p-cc-go'){
+    var p1=S.docs[id],to2=sheet.cc&&sheet.cc.to,nd2=p1&&convertDoc(p1,to2);
+    if(!nd2){setErr('Add the exchange rates first.');return}
+    var oldDoc=clean(p1);saveDoc(id,nd2);closeSheet();
+    toast(p1.name+' is now in '+to2,'Undo',function(){saveDoc(id,oldDoc)});
   }
   else if(a==='p-del'){sheet.confirm=true;renderSheet()}
   else if(a==='p-del-no'){sheet.confirm=false;renderSheet()}
@@ -2382,12 +2443,43 @@ document.addEventListener('keydown',function(e){
 addEventListener('hashchange',function(){var h=location.hash.slice(1);if(h&&h!==S.view&&(h==='all'||getDoc(h))){S.view=h;S.cls=null;render()}});
 
 /* ---------- start ---------- */
+function mergeSnaps(o){
+  if(!o||typeof o!=='object')return;
+  S.snaps=S.snaps||{};
+  Object.keys(o).forEach(function(k){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&fin(+o[k])&&+o[k]>0&&!(k in S.snaps))S.snaps[k]=+o[k]});
+}
+function dayKey(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+var snapSaveAt=0;
+function recSnap(totalDisp){
+  if(!S.ready||isDemo()||!(totalDisp>0))return;
+  var usd=conv(totalDisp,S.disp,'USD');if(usd===null||!(usd>0))return;
+  S.snaps=S.snaps||{};var k=dayKey(),old=S.snaps[k];
+  usd=Math.round(usd*100)/100;
+  if(old&&Math.abs(old-usd)/old<0.0005)return;
+  S.snaps[k]=usd;
+  var ks=Object.keys(S.snaps).sort();if(ks.length>400)ks.slice(0,ks.length-400).forEach(function(x){delete S.snaps[x]});
+  if(!old||Date.now()-snapSaveAt>600000){snapSaveAt=Date.now();savePrefs()}else lsSet();
+}
+function histHTML(){
+  var ks=Object.keys(S.snaps||{}).sort().slice(-30);
+  var head='<div class="sech" style="margin-top:22px"><h2>History</h2><small>'+(ks.length>1?'days you opened Strata':'')+'</small></div>';
+  if(ks.length<2)return head+'<div class="card"><p class="sub" style="margin:0">History starts today. Open Strata on other days and a line will build here.</p></div>';
+  var vals=ks.map(function(k){return conv(S.snaps[k],'USD',S.disp)});
+  if(vals.some(function(v){return v===null}))return '';
+  var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),W=300,H=84,pad=6,sp=mx-mn||1;
+  var pts=vals.map(function(v,i){return (pad+i*(W-2*pad)/(vals.length-1)).toFixed(1)+','+(H-pad-(v-mn)/sp*(H-2*pad)).toFixed(1)});
+  var last=pts[pts.length-1].split(','),first=vals[0],end=vals[vals.length-1],up=end>=first;
+  var d0=ks[0].split('-'),from=new Date(+d0[0],+d0[1]-1,+d0[2]).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  return head+'<div class="card hist"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Total value over the days you opened Strata" preserveAspectRatio="none"><polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="3.5" fill="var(--accent)"/></svg>'
+   +'<p class="sub" style="margin:8px 0 0">Since '+esc(from)+': <span class="'+(up?'up':'dn')+'">'+(up?'▲':'▼')+' '+pct(first>0?(end-first)/first*100:0)+'</span> ('+signed(end-first,S.disp)+'). It also moves when you add or remove holdings.</p></div>';
+}
 function applyPrefs(p){
   if(!p)return;
   if(p.fx&&typeof p.fx==='object'){var fx={USD:1};for(var k in p.fx){if(fin(p.fx[k])&&p.fx[k]>0)fx[k]=p.fx[k]}S.fx=fx}
   if(typeof p.disp==='string'&&/^[A-Z]{3}$/.test(p.disp))S.disp=p.disp;
   if(typeof p.auto==='boolean'&&(OFFLINE||p.av===2))S.auto=p.auto;
   if(typeof p.group==='boolean')S.group=p.group;
+  mergeSnaps(p.snaps);
   if(p.ui==='simple'||p.ui==='adv')S.ui=p.ui;
   if(p.theme==='light'||p.theme==='dark'||p.theme==='auto')S.theme=p.theme;
 }
@@ -2455,6 +2547,7 @@ function start(){
     if(typeof cache.auto==='boolean'&&(OFFLINE||cache.av===2))S.auto=cache.auto;
     if(typeof cache.group==='boolean')S.group=cache.group;
     if(cache.ui==='simple'||cache.ui==='adv')S.ui=cache.ui;
+    mergeSnaps(cache.snaps);
     if(cache.chg&&typeof cache.chg==='object'){S.chg=cache.chg;S.chgAt=+cache.chgAt||0}
     if(cache.theme==='light'||cache.theme==='dark'||cache.theme==='auto')S.theme=cache.theme;
     if(cache.prices)applyPrices(cache.prices);
