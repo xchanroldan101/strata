@@ -137,8 +137,8 @@ h1,h2,h3{text-wrap:balance}
 .pricebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);color:var(--mute);font-size:12.5px}
 .curs{display:inline-flex;gap:2px;margin-top:12px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
 .curs button{min-height:30px;min-width:54px;padding:6px 13px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:500 12px/1 var(--mono);letter-spacing:.02em;cursor:pointer}
+.curs button.more{min-width:30px;width:30px;padding:0;margin-left:4px;display:inline-flex;align-items:center;justify-content:center;border-left:1px solid var(--line);border-radius:0 999px 999px 0;opacity:.8}
 .curs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.curs button.more{min-width:34px;padding:6px 12px;font-size:13px}
 .curlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .curlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;font-size:13.5px}
 .curlist li+li{border-top:1px solid var(--line)}
@@ -692,7 +692,7 @@ function curSwitch(){
   return '<div class="curs" role="group" aria-label="Show totals in">'+cs.map(function(c){
     var ok=rate(c)!==null;
     return '<button type="button" data-act="'+(ok?'setcur':'money')+'" data-cur="'+esc(c)+'" aria-pressed="'+(c===S.disp?'true':'false')+'"'+(ok?'':' title="Add the exchange rate first"')+'>'+esc(c)+'</button>';
-  }).join('')+'<button type="button" class="more" data-act="money" aria-label="Add, edit or remove currencies" title="Add, edit or remove currencies">Edit</button></div>';
+  }).join('')+'<button type="button" class="more" data-act="money" aria-label="Edit currencies" title="Add, edit or remove currencies"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>';
 }
 function viewAll(){
   if(S.tab==='me')return viewMe();
