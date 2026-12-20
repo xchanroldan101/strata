@@ -831,10 +831,6 @@ function viewHome(){
       +(simple()?'':miniBar(classList(cm),t))+'</a>';
    }).join('')+'</div>';
   if(!simple()&&!demo)h+=histHTML();
-  var rows=consolidate(sts);
-  if(rows.length){
-    h+='<div class="sech" style="margin-top:22px"><h2>Top holdings</h2>'+(rows.length>5?'<button type="button" class="link" data-act="tab" data-tab="assets">See all '+rows.length+'</button>':'<small>'+plural(rows.length,'asset')+'</small>')+'</div>'+holdList(rows.slice(0,5),tot);
-  }
   return h+'</section></div>';
 }
 function acctSummary(st){
