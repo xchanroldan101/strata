@@ -582,10 +582,7 @@ function loading(){return '<div class="empty"><div class="pulse"></div><p>Loadin
 function demoBanner(){
   return '<div class="banner"><span>These are sample portfolios. Add yours and they are replaced.</span><button type="button" class="btn sm pri" data-act="add">Add portfolio</button></div>';
 }
-function noPxNote(h){
-  var ph=OFFLINE&&h&&h.cls==='stock'&&isPse({cls:'stock',sym:String(h.sym||'').toUpperCase()});
-  return '<div class="r3 nopx">'+(ph?'No free live price for Philippine stocks yet':'No live price found'+((S.psample&&!S.psample.live)?', even after a web search':''))+' · showing the value you last saved</div>';
-}
+function noPxNote(){return '<div class="r3 nopx">No live price found'+((S.psample&&!S.psample.live)?', even after a web search':'')+' · showing the value you last saved</div>'}
 function holdRow(h,cur,opt){
   var v=+h.value||0,tail='',apr=fin(h.apr)?'<span class="apr">Up to '+h.apr+'% APR</span>':'',bk=h.bucket?'<span class="apr">'+esc(h.bucket)+'</span>':'',ac=h.acct?'<span class="apr">'+esc(h.acct)+'</span>':'';
   var tags=(apr||bk||ac)?'<div class="tags">'+ac+bk+apr+'</div>':'';
@@ -596,7 +593,7 @@ function holdRow(h,cur,opt){
    +'<div class="r1"><span class="sym"><b>'+esc(h.sym)+'</b>'+(nameOf(h)?'<em>'+esc(nameOf(h))+'</em>':'')+'</span><span class="val">'+m(v,cur)+'</span></div>'
    +'<div class="r2"><span>'+amt(+h.amount)+' · '+(share<0.1?'<0.1':share.toFixed(1))+'%</span>'+tail+'</div>'
    +(fin(h.avg)?'<div class="r3">Avg buy '+mpx(h.avg,cur)+' · paid '+m(h.cost,cur)+' · now '+mpx(v/h.amount,cur)+'</div>':'')
-   +(h.noPx?noPxNote(h):'')
+   +(h.noPx?noPxNote():'')
    +tags+'</div></div>';
 }
 function groupOn(){return S.group!==false}
@@ -637,7 +634,7 @@ function groupRow(parts,cur,opt){
   return '<div class="row"><i class="mark pt-'+parts[0].cls+'"></i><div class="rb">'
    +'<div class="r1"><span class="sym"><b>'+esc(parts[0].sym)+'</b>'+(named?'<em>'+esc(nameOf(named))+'</em>':'')+'</span><span class="val">'+m(v,cur)+'</span></div>'
    +'<div class="r2"><span>'+amt(amount)+' · '+(share<0.1?'<0.1':share.toFixed(1))+'%</span>'+tail+'</div>'
-   +cost+(parts[0].noPx?noPxNote(parts[0]):'')+brk+'</div></div>';
+   +cost+(parts[0].noPx?noPxNote():'')+brk+'</div></div>';
 }
 function curCodes(){
   var used={USD:1};plist().forEach(function(d){used[d.currency]=1});used[S.disp||'USD']=1;
@@ -755,7 +752,7 @@ function pwaOn(){return !!document.querySelector('link[rel="manifest"]')&&(locat
 function footer(){
   if(OFFLINE)return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+installNote()
    +'<p>Your portfolios are saved in this browser only. <button type="button" class="link" data-act="export">Export a backup</button> · <button type="button" class="link" data-act="import">Import a backup</button></p>'
-   +'<p>Refresh prices asks Hyperliquid, OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT or USDC and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Hyperliquid\'s 24/7 markets, then Binance\'s, priced per troy ounce, and so do oil and any US stock that either lists. Whatever they do not list, such as most funds and stocks on other markets, goes through Strata\'s own small price relay, which reads Yahoo Finance and sees only the tickers. A coin that is not in the app\'s built-in list is found by its ticker with a CoinGecko search. Only tickers are sent, never your amounts. Anything else keeps the values you last typed. Philippine stocks have no free live price source yet, so type their value yourself; PLDT also trades in New York as PHI. For a stock on another market, type its Yahoo ticker with the market ending, such as VOD.L. When you type in the Symbol box, what you typed there is sent to CoinGecko (coins) or to the relay (stocks and funds) to suggest matches.</p>'
+   +'<p>Refresh prices asks Hyperliquid, OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT or USDC and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Hyperliquid\'s 24/7 markets, then Binance\'s, priced per troy ounce, and so do oil and any US stock that either lists. Whatever they do not list goes through Strata\'s own small price relay, which sees only the tickers: it reads the Philippine Stock Exchange\'s own website for Philippine stocks, and Yahoo Finance for most funds and stocks on other markets. A coin that is not in the app\'s built-in list is found by its ticker with a CoinGecko search. Only tickers are sent, never your amounts. Anything else keeps the values you last typed. Philippine stocks are quoted in pesos and converted at the saved exchange rate, using the last traded price. For a stock on another market, type its Yahoo ticker with the market ending, such as VOD.L. When you type in the Symbol box, what you typed there is sent to CoinGecko (coins) or to the relay (stocks and funds) to suggest matches.</p>'
    +lockNote()
    +'<p>Values are for tracking only and are not financial advice, and prices can be late or wrong. Strata does not buy, sell, hold or move any money or crypto. <a class="link" href="privacy.html">Privacy and terms</a></p>';
   var mode=S.mode==='cloud'?'Your portfolios are saved privately to your account. Anyone else who opens this page sees only their own.'
@@ -924,7 +921,7 @@ function promptFor(p){
   +'Reply with only one JSON object of this shape:\n'
   +'{"currency":"ISO 4217 code of the fiat values shown","asOf":ISO-8601 timestamp only if a full date and time are visible else null,'
   +'"totalValue":number or null (the headline total of the holdings list if one is shown),"change24h":number or null,"change24hPct":number or null,"totalPnl":number or null,"totalPnlPct":number or null,'
-  +'"holdings":[{"sym":"TICKER","name":"short asset name or null","cls":"crypto"|"stock"|"fund"|"commodity"|"cash"|"other","amount":number (units held),"value":number (fiat value of that whole holding),"pnl":number or null,"pnlPct":number or null,"chgPct":number or null (24h percent change),"acct":string or null (name of the exchange, broker, wallet or bank app this screenshot comes from, as shown in its logo or title),"cost":number or null (total amount paid, only if shown),"avgPrice":number or null (average buy price per unit, only if shown),"apr":number or null}]}\n'
+  +'"holdings":[{"sym":"TICKER","cur":"ISO 4217 code of the fiat currency this row\'s value and pnl are shown in, or null if it is the currency above","name":"short asset name or null","cls":"crypto"|"stock"|"fund"|"commodity"|"cash"|"other","amount":number (units held),"value":number (fiat value of that whole holding),"pnl":number or null,"pnlPct":number or null,"chgPct":number or null (24h percent change),"acct":string or null (name of the exchange, broker, wallet or bank app this screenshot comes from, as shown in its logo or title),"cost":number or null (total amount paid, only if shown),"avgPrice":number or null (average buy price per unit, only if shown),"apr":number or null}]}\n'
   +'Class guide: crypto = coins and tokens; stock = shares of a single company; fund = ETFs, mutual funds, index funds and bonds; commodity = gold, silver, oil and other physical commodities; cash = currency balances, savings and money-market cash; other = anything else. '
   +'For a cash balance use its currency code as sym and the balance as amount. For gold or silver without a ticker use XAU or XAG, with amount in the unit the screenshot uses.\n'
   +'Rules: copy digits exactly and drop thousands separators. Use negative numbers for losses. One row per holding. If a row shows a unit price and a holding value, use the holding value. '
@@ -939,15 +936,15 @@ function sampleMsg(e){
   if(c==='session_expired')return 'Your session expired. Sign in again and retry.';
   return 'Reading failed. Try again in a moment.';
 }
-function normalize(d,p,label){
+function cur3(c){c=String(c||'').toUpperCase().replace(/[^A-Z]/g,'');return c.length===3?c:''}
+function normalize(d,p,label,looked){
   var want=p.currency,o={ok:false,notes:[],holdings:[]};
   if(!d||typeof d!=='object'||!Array.isArray(d.holdings)){o.error='No holdings found in the screenshots.';return o}
-  var src=String(d.currency||want).toUpperCase().replace(/[^A-Z]/g,'').slice(0,3),f=1;
-  if(src!==want){
-    var a=rate(src),b=rate(want);
-    if(a===null||b===null){o.error='The screenshots show values in '+src+', but this portfolio uses '+want+' and no exchange rate is set. Add the rate under Currency and rates, then read them again.';return o}
-    f=b/a;o.notes.push('Values were in '+src+' and were converted to '+want+' at the saved rate.');
-  }
+  var src=cur3(d.currency)||want,conv3={},skipped={};
+  function fOf(c){if(!c||c===want)return 1;var a=rate(c),b=rate(want);return (a===null||b===null)?null:b/a}
+  var f=fOf(src);
+  if(f===null){o.error='The screenshots show values in '+src+', but this portfolio uses '+want+' and no exchange rate for '+src+' is set'+(looked?' (and it could not be looked up)':'')+'. Add the rate under Currency and rates, then read them again.';return o}
+  if(src!==want)conv3[src]=1;
   var seen={},names={},typed=cleanAcct(label),accts={};
   (p.holdings||[]).forEach(function(h){var k=acctKey(h.acct);if(k&&!names[k])names[k]=h.acct});
   if(typed&&!names[acctKey(typed)])names[acctKey(typed)]=typed;
@@ -958,14 +955,22 @@ function normalize(d,p,label){
     if(ak){if(!names[ak])names[ak]=ac;ac=names[ak]}
     if(!sym||a===null||v===null||a<0||v<0||seen[sym+'|'+ak])return;
     seen[sym+'|'+ak]=1;accts[ak]=1;
+    var hc=cur3(h.cur),hf=hc?fOf(hc):f;
+    if(hf===null){skipped[hc]=(skipped[hc]||[]);skipped[hc].push(sym);delete seen[sym+'|'+ak];return}
+    if(hc&&hc!==want)conv3[hc]=1;
+    var f0=f;f=hf;
     var r={sym:sym,cls:CLS[h.cls]?h.cls:'other',amount:a,value:v*f},p2=num(h.pnl),pp=num(h.pnlPct),cp=num(h.chgPct),ap=num(h.apr),co=num(h.cost),av=num(h.avgPrice);
     var nm=typeof h.name==='string'?h.name.trim().slice(0,40):'';if(nm&&nm.toUpperCase()!==sym)r.name=nm;
     if(co===null&&av!==null)co=av*a;
     if(co!==null&&co>=0)r.cost=co*f;
     if(p2!==null)r.pnl=p2*f;if(pp!==null)r.pnlPct=pp;if(cp!==null)r.chgPct=cp;if(ap!==null&&ap>=0)r.apr=ap;
     if(ac)r.acct=ac;
+    f=f0;
     o.holdings.push(r);
   });
+  var cc=Object.keys(conv3);
+  if(cc.length)o.notes.push('Values in '+cc.join(', ')+' were converted to '+want+' at '+(looked&&looked.some(function(c){return conv3[c]})?'today\'s rate, looked up just now':'the saved rate')+'.');
+  Object.keys(skipped).forEach(function(c){o.notes.push('Left out '+skipped[c].join(', ')+': the values are in '+c+' and no exchange rate could be found. Add the rate under Currency and rates, then read again.')});
   if(!o.holdings.length){o.error='No readable holding rows were found.';return o}
   o.multi=Object.keys(accts).length>1;o.accts=Object.keys(accts).filter(function(k){return k}).map(function(k){return names[k]});
   o.head={};
@@ -978,14 +983,30 @@ function normalize(d,p,label){
   if(tv!==null&&!o.multi){var t=tv*f;if(Math.abs(t-sum)/Math.max(t,1)>0.02)o.notes.push('The screenshot total is '+money(t,want)+' but the holdings add up to '+money(sum,want)+'. A row may be missing or misread.')}
   o.ok=true;return o;
 }
+/* a screenshot in a currency with no saved rate: look the rate up now, so the values convert on their own */
+function fxFor(d,doc){
+  var want=doc.currency,set={};
+  function add(c){c=cur3(c);if(c&&c!==want&&rate(c)===null)set[c]=1}
+  if(d&&typeof d==='object'){add(d.currency);(Array.isArray(d.holdings)?d.holdings:[]).forEach(function(h){if(h&&typeof h==='object')add(h.cur)})}
+  var need=Object.keys(set).slice(0,6);
+  if(!need.length||!S.psample)return Promise.resolve(need.length?[]:null);
+  return lookupRates(need).then(function(o){
+    var got=Object.keys(o);got.forEach(function(c){S.fx[c]=o[c]});
+    if(got.length)savePrefs();
+    return got;
+  },function(){return []});
+}
 function readShots(){
   var sh=sheet;if(!sh||!sh.files.length||!S.sample)return;
   sh.step='reading';sh.err='';sh.ctl=new AbortController();renderSheet();
   S.sample.json(promptFor(S.docs[sh.id]),{images:sh.files,signal:sh.ctl.signal,modelTier:'default'}).then(function(data){
     if(sheet!==sh)return;
-    var p=normalize(data,S.docs[sh.id],sh.acct);
-    if(!p.ok){sh.step='pick';sh.err=p.error}else{sh.parsed=p;sh.step='review'}
-    renderSheet();
+    return fxFor(data,S.docs[sh.id]).then(function(looked){
+      if(sheet!==sh)return;
+      var p=normalize(data,S.docs[sh.id],sh.acct,looked);
+      if(!p.ok){sh.step='pick';sh.err=p.error}else{sh.parsed=p;sh.step='review'}
+      renderSheet();
+    });
   }).catch(function(e){
     if(sheet!==sh)return;
     sh.step='pick';sh.err=(e&&e.code==='cancelled')?'':sampleMsg(e);renderSheet();
@@ -1073,11 +1094,40 @@ function saveShot(){
 var uidn=0;
 function openEdit(id){
   if(isDemo()||!S.docs[id]){openSheet({kind:'add'});return}
-  var d=S.docs[id],rows=(d.holdings||[]).map(function(h){
-    return {uid:++uidn,orig:h,acct:h.acct||'',sym:h.sym||'',cls:clsOf(h),amount:String(h.amount==null?'':h.amount),value:String(h.value==null?'':h.value),cost:fin(h.cost)?String(h.cost):(fin(h.pnl)?String(Math.round(((+h.value||0)-h.pnl)*100)/100):'')};
+  var d=S.docs[id],ec=d.currency;
+  if(S.disp&&S.disp!==d.currency&&conv(1,d.currency,S.disp)!==null)ec=S.disp;
+  var rows=(d.holdings||[]).map(function(h){
+    var r={uid:++uidn,orig:h,acct:h.acct||'',sym:h.sym||'',cls:clsOf(h),amount:String(h.amount==null?'':h.amount),value:edConv(String(h.value==null?'':h.value),d.currency,ec),cost:edConv(fin(h.cost)?String(h.cost):(fin(h.pnl)?String(Math.round(((+h.value||0)-h.pnl)*100)/100):''),d.currency,ec)};
+    r.v0=r.value;r.c0=r.cost;return r;
   });
   if(!rows.length)rows.push({uid:++uidn,orig:null,acct:'',sym:'',cls:'crypto',amount:'',value:'',cost:''});
-  openSheet({kind:'edit',id:id,rows:rows});
+  openSheet({kind:'edit',id:id,rows:rows,cur:ec});
+}
+/* the editor takes values in the currency chosen at the top; they are saved in the portfolio's own currency */
+function edCur(){return (sheet&&sheet.cur)||S.docs[sheet.id].currency}
+function edConv(str,from,to){
+  if(str===''||from===to)return str;
+  var n=num(str);if(n===null)return str;
+  var c=conv(n,from,to);if(c===null)return str;
+  var k=Math.pow(10,digits(to));return String(Math.round(c*k)/k);
+}
+function edCodes(d){
+  var seen={},l=[];
+  [d.currency,S.disp,'USD'].concat(Object.keys(S.fx||{})).forEach(function(c){
+    if(c&&!seen[c]&&(c===d.currency||conv(1,d.currency,c)!==null)){seen[c]=1;l.push(c)}
+  });
+  return l;
+}
+function switchEdCur(to){
+  var from=edCur(),d=S.docs[sheet.id];
+  if(to===from||(to!==d.currency&&conv(1,d.currency,to)===null))return;
+  sheet.rows.forEach(function(r){
+    var un=r.orig&&r.value===r.v0,uc=r.orig&&r.cost===r.c0;
+    r.value=edConv(r.value,from,to);r.cost=edConv(r.cost,from,to);
+    if(un)r.v0=r.value;if(uc)r.c0=r.cost;
+  });
+  sheet.cur=to;renderSheet();
+  sheet.rows.forEach(function(r){var row=$('.erow[data-uid="'+r.uid+'"]');if(row)setNote(r,row)});
 }
 var SYMPH={crypto:'BTC',stock:'AAPL',fund:'SPY',commodity:'XAU',cash:'USD',other:'Name'};
 function rowHTML(r,cur){
@@ -1093,13 +1143,14 @@ function rowHTML(r,cur){
    +'<button type="button" class="btn sm rm" data-act="del" data-uid="'+u+'" aria-label="Remove '+esc(r.sym||'row')+'">Remove</button></div>';
 }
 function editHTML(){
-  var cur=S.docs[sheet.id].currency;
-  return '<p class="hint">Amounts are units held, such as shares, coins or ounces. Values are in '+esc(cur)+'.</p><div id="rows">'+sheet.rows.map(function(r){return rowHTML(r,cur)}).join('')+'</div>'
+  var d=S.docs[sheet.id],cur=edCur(),codes=edCodes(d);
+  return '<p class="hint">Amounts are units held, such as shares, coins or ounces. Values are in '+esc(cur)+(cur!==d.currency?', and are saved in '+esc(d.currency)+' at the saved exchange rate':'')+'.</p>'
+   +(codes.length>1?'<div class="fld"><label for="ed-cur">Enter values in</label><select id="ed-cur" class="in">'+codes.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+esc(c)+' · '+esc(curName(c))+'</option>'}).join('')+'</select></div>':'')+'<div id="rows">'+sheet.rows.map(function(r){return rowHTML(r,cur)}).join('')+'</div>'
    +'<p class="err" id="sheet-err" role="alert"></p><div class="sticky"><button type="button" class="btn pri" data-act="save-edit">Save</button><button type="button" class="btn" data-act="add-row">Add a holding</button></div>';
 }
 function addRow(){
   var r={uid:++uidn,orig:null,acct:'',sym:'',cls:'crypto',amount:'',value:'',cost:''};sheet.rows.push(r);
-  var host=$('#rows');host.insertAdjacentHTML('beforeend',rowHTML(r,S.docs[sheet.id].currency));
+  var host=$('#rows');host.insertAdjacentHTML('beforeend',rowHTML(r,edCur()));
   var el=host.lastElementChild;try{el.scrollIntoView({block:'center'})}catch(e){}
   var f=$('[data-f="sym"]',el);if(f)f.focus();
 }
@@ -1121,6 +1172,13 @@ function saveEdit(){
     if(c!==null&&(c<0)){setErr(sym+': amount paid must be zero or more.');return}
     if(r.cost.trim()!==''&&c===null){setErr(sym+': amount paid must be a number.');return}
     seen[sk]=1;
+    var dc=S.docs[sheet.id].currency,ec=edCur();
+    if(ec!==dc){
+      var o0=r.orig||{},oc0=fin(o0.cost)?o0.cost:(fin(o0.pnl)?(+o0.value||0)-o0.pnl:null);
+      var back=function(x){var y=conv(x,ec,dc);if(y===null)y=x;var k=Math.pow(10,digits(dc));return Math.round(y*k)/k};
+      v=(r.orig&&r.value===r.v0)?(+o0.value||0):back(v);
+      if(c!==null)c=(r.orig&&r.cost===r.c0&&oc0!==null)?oc0:back(c);
+    }
     var o=r.orig||{},h={sym:sym,cls:r.cls,amount:a,value:v};
     if(ac)h.acct=ac;
     if(o.name)h.name=o.name;if(o.bucket)h.bucket=o.bucket;if(fin(o.apr))h.apr=o.apr;
@@ -1240,13 +1298,13 @@ function cashFactor(sym,cur){
 }
 function setNote(r,row){
   var el=$('[data-px]',row);if(!el)return;
-  var cur=S.docs[sheet.id].currency,sym=cleanSym(r.sym),t='';
+  var cur=edCur(),sym=cleanSym(r.sym),t='';
   if(r.cls==='cash'){if(r.vauto)t='Converted at the saved exchange rate.'}
   else if(r.cls!=='other'&&sym){
     if(r.pxst==='loading')t='Looking up the price…';
     else if(r.pxst==='ok'){var rt=rate(cur);t='Live price '+(rt!==null?px(r.px*rt,cur):px(r.px,'USD'))+' per unit ('+r.pxsrc+').'+(r.vauto?' The value is filled in from it. Change it to use your own number.':'')}
     else if(r.pxst==='webing')t='Searching the web for '+sym+'…';
-    else if(r.pxst==='none')t=(OFFLINE&&r.cls==='stock'&&isPse({cls:'stock',sym:sym}))?'Philippine stocks have no free live price feed yet. Type the value yourself.':(r.webMiss?'The web search found no price for ':'No live price found for ')+sym+'. Type the value yourself.';
+    else if(r.pxst==='none')t=(r.webMiss?'The web search found no price for ':'No live price found for ')+sym+'. Type the value yourself.';
   }
   var web=!OFFLINE&&S.psample&&r.cls!=='other'&&r.cls!=='cash'&&sym&&r.pxst==='none';
   el.innerHTML=esc(t)+(web?' <button type="button" class="link" data-act="web-quote" data-uid="'+r.uid+'">Look up on the web</button>':'');
@@ -1298,7 +1356,7 @@ function quoteOne(sym,cls){
 }
 function applyAuto(r,row){
   if(r.cls==='other'||r.vman)return;
-  var cur=S.docs[sheet.id].currency,a=num(r.amount),sym=cleanSym(r.sym),v=null;
+  var cur=edCur(),a=num(r.amount),sym=cleanSym(r.sym),v=null;
   if(a===null||a<0||!sym)return;
   if(r.cls==='cash'){var f=cashFactor(sym,cur);if(f!==null)v=a*f}
   else if(fin(r.px)){var rt=rate(cur);if(rt!==null)v=a*r.px*rt}
@@ -1634,7 +1692,7 @@ function liveRelay(items,auto){
         var q=qs[y],v=q?+q.price:NaN,c=q?String(q.currency):'';
         var r=c==='USD'?1:(/^[A-Z]{3}$/.test(c)?(rate(c)!==null?rate(c):(fx[c]||null)):null);
         var t=q&&q.t&&!isNaN(Date.parse(q.t))&&Date.parse(q.t)<=now+3e5?new Date(Date.parse(q.t)).toISOString():null;
-        cache[y]={at:now,q:(fin(v)&&v>0&&r)?{v:v/r,t:t,src:q.src==='Stooq'?'Stooq':'Yahoo'}:null};
+        cache[y]={at:now,q:(fin(v)&&v>0&&r)?{v:v/r,t:t,src:q.src==='Stooq'?'Stooq':(q.src==='PSE'?'PSE':'Yahoo')}:null};
       });
       items.forEach(function(i){var y=ys[i.sym];if(y&&cache[y]&&cache[y].at===now&&cache[y].q)out[i.sym]=cache[y].q});
       return out;
@@ -1706,7 +1764,7 @@ function validAt(v,now){
 function webPrompt(rest,codes,ref){
   var p='';
   if(rest.length){
-    var lines=rest.map(function(i){return '- '+i.sym+' ('+i.cls+(i.name?', '+i.name:'')+')'+(ref[i.sym]?', last seen about $'+sig(ref[i.sym])+' per unit':'')}).join('\n');
+    var lines=rest.map(function(i){return '- '+i.sym+' ('+i.cls+(i.name?', '+i.name:'')+')'+(ref[i.sym]?', last seen about $'+sig(ref[i.sym])+' per unit':'')+(isPse(i)?' [Philippine Stock Exchange: use the last traded price in pesos from edge.pse.com.ph (the exchange\'s own page for the company), converted to US dollars]':'')}).join('\n');
     p+='Look up the current market price in US dollars for each asset below, using a major price tracker, exchange or finance site. Match each ticker to the asset of that class.\n'
      +'"Last seen" is an older price per unit from the person\'s records. It shows which unit to quote (per share, per coin, per gram, per ounce): quote the same unit. It is only a sanity check, so report the real current price even if it differs.\nAssets:\n'+lines;
   }
@@ -2073,6 +2131,7 @@ $('#sheet-body').addEventListener('change',function(e){
   if(t.id==='files'&&sheet){var max=(S.imgs&&S.imgs.maxCount)||5;sheet.files=Array.prototype.slice.call(t.files||[]).slice(0,max);sheet.err=(t.files&&t.files.length>max)?'Only the first '+max+' screenshots are used.':'';renderSheet()}
   else if(t.name==='mode'&&sheet){sheet.mode=t.value;var l=$('#rv-list');if(l)l.innerHTML=reviewList()}
   else if(t.id==='a-cur'&&sheet&&sheet.kind==='add'){sheet.name=sheetField('#a-name').value;if(t.value==='__other'){sheet.other=true}else{sheet.other=false;sheet.cur=t.value}sheet.rate='';sheet.err='';renderSheet()}
+  else if(t.id==='ed-cur'&&sheet&&sheet.kind==='edit')switchEdCur(t.value);
   else if(t.id==='m-disp'&&sheet&&sheet.kind==='money'){
     var pk=t.value,sh3=sheet;sh3.pending=sh3.pending||{};
     $$('[data-fx]',$('#sheet-body')).forEach(function(i){var v=num(i.value);if(v!==null&&v>0)sh3.pending[i.dataset.fx]=v});
@@ -2155,7 +2214,7 @@ function applyPrices(p){
   var ids={},at={},src={};
   if(p.ids&&typeof p.ids==='object')Object.keys(p.ids).forEach(function(k){if(/^[A-Z0-9._-]{1,20}$/.test(k)&&/^[a-z0-9-]{1,100}$/.test(String(p.ids[k])))ids[k]=String(p.ids[k])});
   if(p.at&&typeof p.at==='object')Object.keys(p.at).forEach(function(k){if(typeof p.at[k]==='string'&&!isNaN(Date.parse(p.at[k])))at[k]=p.at[k]});
-  if(p.src&&typeof p.src==='object')Object.keys(p.src).forEach(function(k){var v=p.src[k];if(v==='CoinGecko'||v==='web search'||v==='OKX'||v==='Binance'||v==='MEXC'||v==='Hyperliquid'||v==='Yahoo'||v==='Stooq')src[k]=v});
+  if(p.src&&typeof p.src==='object')Object.keys(p.src).forEach(function(k){var v=p.src[k];if(v==='CoinGecko'||v==='web search'||v==='OKX'||v==='Binance'||v==='MEXC'||v==='Hyperliquid'||v==='Yahoo'||v==='Stooq'||v==='PSE')src[k]=v});
   var miss={};
   if(p.miss&&typeof p.miss==='object')Object.keys(p.miss).forEach(function(k){if(/^[A-Z0-9._-]{1,20}$/.test(k)&&typeof p.miss[k]==='string'&&!isNaN(Date.parse(p.miss[k])))miss[k]=p.miss[k]});
   S.prices={asOf:p.asOf,prices:p.prices,at:at,src:src,ids:ids,miss:miss,fxAsOf:(typeof p.fxAsOf==='string'&&!isNaN(Date.parse(p.fxAsOf)))?p.fxAsOf:null};
