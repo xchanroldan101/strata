@@ -261,6 +261,7 @@ body.locked .app,body.locked #sheet,body.locked #toast{visibility:hidden}
 .cblist li b{font-family:var(--mono);font-size:13px;flex:none}
 .cblist li span{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cblist li.on,.cblist li:hover{background:var(--surface)}
+details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;color:var(--ink);padding:6px 0}details.how p{margin:6px 0 0}
 .cblist li.hint{cursor:default;color:var(--mute);font-size:12.5px}
 .cblist li.hint:hover{background:none}
 .pxnote{grid-column:1/-1;margin:0;font-size:12px;color:var(--mute)}
@@ -752,7 +753,7 @@ function pwaOn(){return !!document.querySelector('link[rel="manifest"]')&&(locat
 function footer(){
   if(OFFLINE)return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+installNote()
    +'<p>Your portfolios are saved in this browser only. <button type="button" class="link" data-act="export">Export a backup</button> · <button type="button" class="link" data-act="import">Import a backup</button></p>'
-   +'<p>Refresh prices asks Hyperliquid, OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT or USDC and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Hyperliquid\'s 24/7 markets, then Binance\'s, priced per troy ounce, and so do oil and any US stock that either lists. Whatever they do not list goes through Strata\'s own small price relay, which sees only the tickers: it reads the Philippine Stock Exchange\'s own website for Philippine stocks, and Yahoo Finance for most funds and stocks on other markets. A coin that is not in the app\'s built-in list is found by its ticker with a CoinGecko search. Only tickers are sent, never your amounts. Anything else keeps the values you last typed. Philippine stocks are quoted in pesos and converted at the saved exchange rate, using the last traded price. For a stock on another market, type its Yahoo ticker with the market ending, such as VOD.L. When you type in the Symbol box, what you typed there is sent to CoinGecko (coins) or to the relay (stocks and funds) to suggest matches.</p>'
+   +'<details class="how"'+(S.howOpen?' open':'')+'><summary>How prices work</summary><p>Refresh prices asks Hyperliquid, OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT or USDC and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Hyperliquid\'s 24/7 markets, then Binance\'s, priced per troy ounce, and so do oil and any US stock that either lists. Whatever they do not list goes through Strata\'s own small price relay, which sees only the tickers: it reads the Philippine Stock Exchange\'s own website for Philippine stocks, and Yahoo Finance for most funds and stocks on other markets. A coin that is not in the app\'s built-in list is found by its ticker with a CoinGecko search. Only tickers are sent, never your amounts. Anything else keeps the values you last typed. Philippine stocks are quoted in pesos and converted at the saved exchange rate, using the last traded price. For a stock on another market, type its Yahoo ticker with the market ending, such as VOD.L. When you type in the Symbol box, what you typed there is sent to CoinGecko (coins) or to the relay (stocks and funds) to suggest matches.</p></details>'
    +lockNote()
    +'<p>Values are for tracking only and are not financial advice, and prices can be late or wrong. Strata does not buy, sell, hold or move any money or crypto. <a class="link" href="privacy.html">Privacy and terms</a></p>';
   var mode=S.mode==='cloud'?'Your portfolios are saved privately to your account. Anyone else who opens this page sees only their own.'
@@ -2160,6 +2161,7 @@ $('#sheet-body').addEventListener('focusout',function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.f==='sym'){var c=rowCtx(t);if(c)setTimeout(function(){if(document.contains(c.row)&&document.activeElement!==t)hideSyms(c.row)},150)}
 });
+document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('how'))S.howOpen=t.open},true);
 $('#sheet-body').addEventListener('mousedown',function(e){if(e.target.closest&&e.target.closest('.cblist'))e.preventDefault()});
 $('#sheet-body').addEventListener('keydown',function(e){
   var t=e.target;if(!(t.dataset&&t.dataset.f==='sym'))return;
