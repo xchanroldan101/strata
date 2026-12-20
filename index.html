@@ -106,6 +106,18 @@ h1,h2,h3{text-wrap:balance}
 
 /* the core */
 .core-wrap{position:relative;margin-top:18px}
+.donut{margin-top:18px}.donut svg{display:block;width:176px;height:176px;margin:0 auto}
+.dn-s{cursor:pointer;transition:opacity .15s}.dn-s.dim{opacity:.25}
+.dn-t{font:600 11px var(--sans);fill:var(--mute)}.dn-v{font:700 17px var(--sans);fill:var(--ink)}
+.dleg{display:grid;gap:2px;margin-top:10px}
+.dl{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:transparent;text-align:left;font:inherit;color:inherit}
+.dl i{flex:none;width:11px;height:11px;border-radius:50%}.dl b{flex:1;font-weight:600}.dl span{font:500 12.5px var(--mono);color:var(--mute)}
+.dl.sel{background:var(--surface)}
+.rbars{display:grid;gap:4px;margin-top:16px}
+.rb2{display:block;width:100%;padding:9px 10px;border:0;border-radius:10px;background:transparent;text-align:left;font:inherit;color:inherit}
+.rb2.sel{background:var(--surface)}
+.rb2h{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}.rb2h b{font-weight:600}.rb2h span{font:500 12.5px var(--mono);color:var(--mute)}
+.rb2t{display:block;height:9px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}.rb2t i{display:block;height:100%;border-radius:5px}
 .ticks{position:absolute;left:0;top:0;width:30px;height:100%;pointer-events:none}
 .ticks span{position:absolute;left:0;transform:translateY(-50%);font:500 9px/1 var(--mono);color:var(--mute)}
 .ticks span::after{content:"";position:absolute;left:21px;top:50%;width:6px;height:1px;background:var(--mute)}
@@ -379,7 +391,7 @@ var S={tab:'home',mv:'all',per:'24h',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:nu
 var sheet=null,opener=null,toastT=null,undo=null;
 
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
-function lsSet(){try{localStorage.setItem(LS,JSON.stringify({snaps:S.snaps,docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme,chg:S.chg,chgAt:S.chgAt}))}catch(e){}}
+function lsSet(){try{localStorage.setItem(LS,JSON.stringify({snaps:S.snaps,docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme,chart:S.chart,chg:S.chg,chgAt:S.chgAt}))}catch(e){}}
 
 /* ---------- formatting ---------- */
 var nfc={},dgc={};
@@ -551,7 +563,7 @@ function dropDoc(id){
 }
 function savePrefs(){
   lsSet();
-  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,snaps:S.snaps||{},group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
+  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,snaps:S.snaps||{},group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',chart:S.chart==='donut'||S.chart==='bars'?S.chart:'stack',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
   return Promise.resolve();
 }
 function savePrices(rec,quiet){
@@ -564,7 +576,25 @@ function savePrices(rec,quiet){
 
 /* ---------- the core ---------- */
 var CH=208;
+function donutHTML(list,tot,cur){
+  var R=70,C=2*Math.PI*R,off=0,sel=S.cls,seg='';
+  list.forEach(function(l){
+    var len=Math.max(l.v/tot*C,0),gap=list.length>1?Math.min(2.5,len*.4):0;
+    seg+='<circle class="dn-s'+(sel&&sel!==l.cls?' dim':'')+'" data-cls="'+l.cls+'" cx="100" cy="100" r="'+R+'" fill="none" stroke="var(--c-'+l.cls+')" stroke-width="26" stroke-dasharray="'+Math.max(len-gap,0.1).toFixed(2)+' '+(C-Math.max(len-gap,0.1)).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 100 100)"/>';
+    off+=len;
+  });
+  var leg=list.map(function(l){var sh=l.v/tot*100;
+    return '<button type="button" class="dl'+(sel===l.cls?' sel':'')+'" data-cls="'+l.cls+'" aria-pressed="'+(sel===l.cls)+'"><i style="background:var(--c-'+l.cls+')"></i><b>'+esc(CLS[l.cls].name)+'</b><span>'+money(l.v,cur,true)+' · '+(sh<1?'<1':Math.round(sh))+'%</span></button>'}).join('');
+  return '<div class="donut"><svg viewBox="0 0 200 200" role="img" aria-label="Split by class">'+seg+'<text x="100" y="96" text-anchor="middle" class="dn-t">'+list.length+(list.length===1?' class':' classes')+'</text><text x="100" y="116" text-anchor="middle" class="dn-v">'+esc(money(tot,cur,true))+'</text></svg><div class="dleg">'+leg+'</div></div>';
+}
+function barsHTML(list,tot,cur){
+  var sel=S.cls;
+  return '<div class="rbars">'+list.map(function(l){var sh=l.v/tot*100;
+    return '<button type="button" class="rb2'+(sel===l.cls?' sel':'')+'" data-cls="'+l.cls+'" aria-pressed="'+(sel===l.cls)+'"><span class="rb2h"><b>'+esc(CLS[l.cls].name)+'</b><span>'+money(l.v,cur,true)+' · '+(sh<1?'<1':Math.round(sh))+'%</span></span><span class="rb2t"><i style="width:'+Math.max(sh,1.5).toFixed(2)+'%;background:var(--c-'+l.cls+')"></i></span></button>'}).join('')+'</div>';
+}
 function coreHTML(list,total,cur){
+  if(S.chart==='donut')return donutHTML(list,total||1,cur);
+  if(S.chart==='bars')return barsHTML(list,total||1,cur);
   var tot=total||1,min=8,fixed=0,free=0;
   var ls=list.map(function(l){return {cls:l.cls,v:l.v,parts:l.parts,raw:l.v/tot*CH}});
   ls.forEach(function(l){if(l.raw<min)fixed+=min;else free+=l.raw});
@@ -816,6 +846,7 @@ function viewMe(){
   h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total</small></span><button type="button" class="btn sm" data-act="money">Rates</button></div>'+curSwitch()+'</div>';
   h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
   h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds the chart, accounts and grouping')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
+  if(!simple())h+='<div class="card"><div class="srow"><span><b>Chart</b><small>How your split by class is drawn</small></span><span class="seg" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
   if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
 }
@@ -2375,6 +2406,7 @@ document.addEventListener('click',function(e){
   else if(a==='mv'){var mvt=t.dataset.to;if(mvt==='all'||mvt==='gain'||mvt==='loss'){S.mv=mvt;render();if(S.per==='24h')refreshChg()}}
   else if(a==='per'){var pt=t.dataset.to;if(pt==='24h'||pt==='all'){S.per=pt;render();if(pt==='24h')refreshChg()}}
   else if(a==='cls-all'){S.cls=null;render()}
+  else if(a==='chart'){var ch=t.dataset.to;if(ch==='stack'||ch==='donut'||ch==='bars'){S.chart=ch;savePrefs();render()}}
   else if(a==='theme'){var th=t.dataset.to;if(th==='auto'||th==='light'||th==='dark'){S.theme=th;savePrefs();render()}}
   else if(a==='auto'){var ato=t.dataset.to;S.auto=(ato==='on'||ato==='off')?ato==='on':!autoOn();S.autoStop=false;S.autoFails=0;savePrefs();clearTimeout(autoT);autoT=null;S.nextAt=0;if(autoOn())autoSchedule(400);render()}
   else if(a==='noinst'){try{localStorage.setItem('strata-noinst','1')}catch(x){}render()}
@@ -2515,6 +2547,7 @@ function applyPrefs(p){
   mergeSnaps(p.snaps);
   if(p.ui==='simple'||p.ui==='adv')S.ui=p.ui;
   if(p.theme==='light'||p.theme==='dark'||p.theme==='auto')S.theme=p.theme;
+  if(p.chart==='stack'||p.chart==='donut'||p.chart==='bars')S.chart=p.chart;
 }
 function applyPrices(p){
   if(!(p&&p.prices&&typeof p.prices==='object'&&typeof p.asOf==='string'&&(!S.prices||Date.parse(p.asOf)>=Date.parse(S.prices.asOf))))return;
@@ -2583,6 +2616,7 @@ function start(){
     mergeSnaps(cache.snaps);
     if(cache.chg&&typeof cache.chg==='object'){S.chg=cache.chg;S.chgAt=+cache.chgAt||0}
     if(cache.theme==='light'||cache.theme==='dark'||cache.theme==='auto')S.theme=cache.theme;
+    if(cache.chart==='stack'||cache.chart==='donut'||cache.chart==='bars')S.chart=cache.chart;
     if(cache.prices)applyPrices(cache.prices);
     if(Object.keys(S.docs).length)S.ready=true;
   }
