@@ -314,7 +314,12 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
 #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 .set{display:grid;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
-.card .srow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card .srow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
+.card .srow>span:first-child{flex:1 1 150px;min-width:0}
+.card .srow.col>.seg{flex:1 1 100%}
+.seg.grid{display:grid;grid-template-columns:repeat(3,1fr);border-radius:16px}
+.seg.grid button{padding:8px 4px;white-space:nowrap}
+.seg.grid button:nth-child(-n+3){border-bottom:1px solid var(--line)}
 .card .srow+.srow,.card .curs+.srow{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .card .srow b{display:block;font-weight:700}
 .card .srow small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
@@ -899,7 +904,7 @@ function viewMe(){
   h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total</small></span><button type="button" class="btn sm" data-act="money">Rates</button></div>'+curSwitch()+'</div>';
   h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
   h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds the chart, accounts and grouping')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
-  if(!simple())h+='<div class="card"><div class="srow"><span><b>Chart</b><small>How your portfolio is drawn</small></span><span class="seg" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
+  if(!simple())h+='<div class="card"><div class="srow col"><span><b>Chart</b><small>How your portfolio is drawn</small></span><span class="seg grid" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
   if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
 }
