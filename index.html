@@ -106,6 +106,16 @@ h1,h2,h3{text-wrap:balance}
 
 /* the core */
 .core-wrap{position:relative;margin-top:18px}
+.tmap{position:relative;width:100%;aspect-ratio:100/62;margin-top:18px;border-radius:12px;overflow:hidden;background:var(--surface)}
+.tm{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;gap:1px;padding:5px 6px;border:0;border-radius:0;box-shadow:inset 0 0 0 1.5px var(--bg);background:var(--k);color:#fff;text-align:left;font:inherit;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.35);transition:opacity .15s}
+.tm b{font:700 11.5px/1.1 var(--sans)}.tm span{font:500 10.5px/1.1 var(--mono);opacity:.9}.tm.dim{opacity:.3}
+.pbars{display:grid;gap:7px;margin-top:16px}
+.pb{display:grid;grid-template-columns:52px 1fr 66px;align-items:center;gap:8px;font-size:12.5px}
+.pbl{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.pbt{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.pbt::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line)}
+.pbt i{position:absolute;top:0;bottom:0;border-radius:5px}.pbt i.up{background:var(--up,#1f8a5b)}.pbt i.dn{background:var(--dn,#c0392b)}
+.pbv{text-align:right;font:500 12px var(--mono)}
 .donut{margin-top:18px}.donut svg{display:block;width:176px;height:176px;margin:0 auto}
 .dn-s{cursor:pointer;transition:opacity .15s}.dn-s.dim{opacity:.25}
 .dn-t{font:600 11px var(--sans);fill:var(--mute)}.dn-v{font:700 17px var(--sans);fill:var(--ink)}
@@ -563,7 +573,7 @@ function dropDoc(id){
 }
 function savePrefs(){
   lsSet();
-  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,snaps:S.snaps||{},group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',chart:S.chart==='donut'||S.chart==='bars'?S.chart:'stack',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
+  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,snaps:S.snaps||{},group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',chart:CHARTS.indexOf(S.chart)>=0?S.chart:'stack',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
   return Promise.resolve();
 }
 function savePrices(rec,quiet){
@@ -576,6 +586,47 @@ function savePrices(rec,quiet){
 
 /* ---------- the core ---------- */
 var CH=208;
+var CHARTS=['stack','donut','bars','tree','pnl'];
+function squarify(items,W,H){
+  var tot=items.reduce(function(a,i){return a+i.v},0),sc=W*H/tot,q=items.map(function(i){return {it:i,a:i.v*sc}}),out=[],x=0,y=0,w=W,h=H,row=[];
+  function worst(r,side){var sm=0,mx=0,mn=1e18;r.forEach(function(e){sm+=e.a;if(e.a>mx)mx=e.a;if(e.a<mn)mn=e.a});return Math.max(side*side*mx/(sm*sm),sm*sm/(side*side*mn))}
+  function lay(){
+    var sm=row.reduce(function(a,e){return a+e.a},0),o;
+    if(w>=h){var rw=sm/h;o=y;row.forEach(function(e){var eh=e.a/rw;out.push({it:e.it,x:x,y:o,w:rw,h:eh});o+=eh});x+=rw;w-=rw}
+    else{var rh=sm/w;o=x;row.forEach(function(e){var ew=e.a/rh;out.push({it:e.it,x:o,y:y,w:ew,h:rh});o+=ew});y+=rh;h-=rh}
+    row=[];
+  }
+  while(q.length){
+    var side=Math.min(w,h),c=q[0];
+    if(!row.length||worst(row.concat([c]),side)<=worst(row,side)){row.push(q.shift())}else lay();
+  }
+  if(row.length)lay();
+  return out;
+}
+function treeHTML(sts){
+  var all=consolidate(sts).filter(function(r){return r.v>0}),tot=all.reduce(function(a,r){return a+r.v},0);
+  if(!all.length||!(tot>0))return '';
+  var top=all.slice(0,12),rest=all.slice(12),items=top.map(function(r){return {sym:r.sym,cls:r.cls,v:r.v}});
+  if(rest.length)items.push({sym:'Other',cls:null,v:rest.reduce(function(a,r){return a+r.v},0)});
+  var W=100,H=62,rects=squarify(items,W,H),sel=S.cls;
+  return '<div class="tmap" role="group" aria-label="Holdings by size">'+rects.map(function(r){
+    var it=r.it,sh=it.v/tot*100,area=r.w*r.h,lab=area>60?'<b>'+esc(it.sym)+'</b><span>'+(sh<1?'<1':Math.round(sh))+'%</span>':(area>22?'<b>'+esc(it.sym)+'</b>':'');
+    var st='left:'+(r.x/W*100).toFixed(2)+'%;top:'+(r.y/H*100).toFixed(2)+'%;width:'+(r.w/W*100).toFixed(2)+'%;height:'+(r.h/H*100).toFixed(2)+'%;--k:'+(it.cls?'var(--c-'+it.cls+')':'var(--mute)');
+    var dim=sel&&it.cls!==sel?' dim':'';
+    return it.cls?'<button type="button" class="tm'+dim+'" data-cls="'+it.cls+'" style="'+st+'" aria-label="'+esc(it.sym)+', '+Math.round(sh)+' percent of total">'+lab+'</button>':'<div class="tm'+dim+'" style="'+st+'">'+lab+'</div>';
+  }).join('')+'</div>';
+}
+function pnlBarsHTML(sts){
+  var rows=consolidate(sts).filter(function(r){return r.ck>0}).map(function(r){return {sym:r.sym,d:r.vk-r.ck,p:(r.vk-r.ck)/r.ck*100}});
+  if(!rows.length)return '<p class="sub" style="margin-top:14px">Add what you paid for your holdings to see gains and losses here.</p>';
+  rows.sort(function(a,b){return Math.abs(b.d)-Math.abs(a.d)});
+  var top=rows.slice(0,8),mx=Math.max.apply(null,top.map(function(r){return Math.abs(r.d)}))||1;
+  top.sort(function(a,b){return b.d-a.d});
+  return '<div class="pbars" role="img" aria-label="Gain or loss per holding">'+top.map(function(r){
+    var u=r.d>=0,w=Math.max(Math.abs(r.d)/mx*50,1.5).toFixed(2);
+    return '<div class="pb"><span class="pbl">'+esc(r.sym)+'</span><span class="pbt"><i class="'+(u?'up':'dn')+'" style="'+(u?'left:50%':'right:50%')+';width:'+w+'%"></i></span><span class="pbv '+(u?'up':'dn')+'">'+pct(r.p)+'</span></div>';
+  }).join('')+'</div><p class="sub" style="margin:6px 2px 0;font-size:12px">Holdings with a buy price, biggest gain or loss first.</p>';
+}
 function donutHTML(list,tot,cur){
   var R=70,C=2*Math.PI*R,off=0,sel=S.cls,seg='';
   list.forEach(function(l){
@@ -592,7 +643,9 @@ function barsHTML(list,tot,cur){
   return '<div class="rbars">'+list.map(function(l){var sh=l.v/tot*100;
     return '<button type="button" class="rb2'+(sel===l.cls?' sel':'')+'" data-cls="'+l.cls+'" aria-pressed="'+(sel===l.cls)+'"><span class="rb2h"><b>'+esc(CLS[l.cls].name)+'</b><span>'+money(l.v,cur,true)+' · '+(sh<1?'<1':Math.round(sh))+'%</span></span><span class="rb2t"><i style="width:'+Math.max(sh,1.5).toFixed(2)+'%;background:var(--c-'+l.cls+')"></i></span></button>'}).join('')+'</div>';
 }
-function coreHTML(list,total,cur){
+function coreHTML(list,total,cur,sts){
+  if(S.chart==='tree'&&sts)return treeHTML(sts);
+  if(S.chart==='pnl'&&sts)return pnlBarsHTML(sts);
   if(S.chart==='donut')return donutHTML(list,total||1,cur);
   if(S.chart==='bars')return barsHTML(list,total||1,cur);
   var tot=total||1,min=8,fixed=0,free=0;
@@ -836,7 +889,7 @@ function viewAssets(){
    +(simple()?'':pfSummary(sts,tot))
    +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)})
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
-   +(cl.length&&!simple()?coreHTML(cl,tot,S.disp):'')
+   +(cl.length&&!simple()?coreHTML(cl,tot,S.disp,sts):'')
    +priceBar()+'</div></section><section class="main">'+(demo?demoBanner():'');
   return h+scopeList(sts,null)+'</section></div>';
 }
@@ -846,7 +899,7 @@ function viewMe(){
   h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total</small></span><button type="button" class="btn sm" data-act="money">Rates</button></div>'+curSwitch()+'</div>';
   h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
   h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds the chart, accounts and grouping')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
-  if(!simple())h+='<div class="card"><div class="srow"><span><b>Chart</b><small>How your split by class is drawn</small></span><span class="seg" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
+  if(!simple())h+='<div class="card"><div class="srow"><span><b>Chart</b><small>How your portfolio is drawn</small></span><span class="seg" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
   if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
 }
@@ -861,7 +914,7 @@ function viewHome(){
    +curSwitch()
    +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)})
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
-   +(cl.length&&!simple()?coreHTML(cl,tot,S.disp):'')
+   +(cl.length&&!simple()?coreHTML(cl,tot,S.disp,sts):'')
    +priceBar()+'</div></section>';
   h+='<section class="main">'+(demo?demoBanner():'');
   h+='<div class="sech"><h2>Overview</h2><small>'+plural(sts.length,'portfolio')+'</small></div><div class="list">'
@@ -900,7 +953,7 @@ function viewOne(p){
    +(simple()?'':acctSummary(st))
    +(st.pnl!==null||chips.length?'<div class="chips">'+chips.join('')+(!simple()&&st.basis!==null&&st.basis>0?chip('','','Invested '+m(st.basis,cur)+(st.total>0&&st.partial/st.total>0.01?' (holdings with cost data)':'')):'')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+'</div>':'')
    +((fin(p.totalPnl)||fin(p.invested))&&!st.coinCost?'<p class="sub">Only a portfolio-wide gain or loss was available, so buy prices per holding are unknown. Add what you paid with the Update button below.</p>':'')
-   +(cl.length&&!simple()?coreHTML(cl,st.total,cur):'')
+   +(cl.length&&!simple()?coreHTML(cl,st.total,cur,[st]):'')
    +priceBar()
    +'</div>'
    +'<div class="acts" style="margin-top:14px">'
@@ -2406,7 +2459,7 @@ document.addEventListener('click',function(e){
   else if(a==='mv'){var mvt=t.dataset.to;if(mvt==='all'||mvt==='gain'||mvt==='loss'){S.mv=mvt;render();if(S.per==='24h')refreshChg()}}
   else if(a==='per'){var pt=t.dataset.to;if(pt==='24h'||pt==='all'){S.per=pt;render();if(pt==='24h')refreshChg()}}
   else if(a==='cls-all'){S.cls=null;render()}
-  else if(a==='chart'){var ch=t.dataset.to;if(ch==='stack'||ch==='donut'||ch==='bars'){S.chart=ch;savePrefs();render()}}
+  else if(a==='chart'){var ch=t.dataset.to;if(CHARTS.indexOf(ch)>=0){S.chart=ch;savePrefs();render()}}
   else if(a==='theme'){var th=t.dataset.to;if(th==='auto'||th==='light'||th==='dark'){S.theme=th;savePrefs();render()}}
   else if(a==='auto'){var ato=t.dataset.to;S.auto=(ato==='on'||ato==='off')?ato==='on':!autoOn();S.autoStop=false;S.autoFails=0;savePrefs();clearTimeout(autoT);autoT=null;S.nextAt=0;if(autoOn())autoSchedule(400);render()}
   else if(a==='noinst'){try{localStorage.setItem('strata-noinst','1')}catch(x){}render()}
@@ -2547,7 +2600,7 @@ function applyPrefs(p){
   mergeSnaps(p.snaps);
   if(p.ui==='simple'||p.ui==='adv')S.ui=p.ui;
   if(p.theme==='light'||p.theme==='dark'||p.theme==='auto')S.theme=p.theme;
-  if(p.chart==='stack'||p.chart==='donut'||p.chart==='bars')S.chart=p.chart;
+  if(CHARTS.indexOf(p.chart)>=0)S.chart=p.chart;
 }
 function applyPrices(p){
   if(!(p&&p.prices&&typeof p.prices==='object'&&typeof p.asOf==='string'&&(!S.prices||Date.parse(p.asOf)>=Date.parse(S.prices.asOf))))return;
@@ -2616,7 +2669,7 @@ function start(){
     mergeSnaps(cache.snaps);
     if(cache.chg&&typeof cache.chg==='object'){S.chg=cache.chg;S.chgAt=+cache.chgAt||0}
     if(cache.theme==='light'||cache.theme==='dark'||cache.theme==='auto')S.theme=cache.theme;
-    if(cache.chart==='stack'||cache.chart==='donut'||cache.chart==='bars')S.chart=cache.chart;
+    if(cache.chart==='stack'||cache.chart==='donut'||cache.chart==='bars'||CHARTS.indexOf(cache.chart)>=0)S.chart=cache.chart;
     if(cache.prices)applyPrices(cache.prices);
     if(Object.keys(S.docs).length)S.ready=true;
   }
