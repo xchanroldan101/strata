@@ -96,10 +96,10 @@ h1,h2,h3{text-wrap:balance}
 .hero{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:20px 18px 16px}
 .lbl{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:600}
 .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 10.5px/1.5 var(--mono);letter-spacing:.04em;text-transform:uppercase}
-.big{margin-top:6px;font:600 clamp(27px,8.4vw,40px)/1.1 var(--sans);letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.big{margin-top:6px;font:600 clamp(27px,8.4vw,40px)/1.1 var(--sans);letter-spacing:-.025em;font-variant-numeric:proportional-nums lining-nums;overflow-wrap:anywhere}
 .sub{margin-top:6px;color:var(--mute);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--raise);border:1px solid var(--line);font:500 12px/1.3 var(--sans);font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--raise);border:1px solid var(--line);font:500 12px/1.3 var(--sans);font-variant-numeric:proportional-nums lining-nums}
 .chip.up{color:var(--up);background:var(--up-bg);border-color:transparent}
 .chip.dn{color:var(--dn);background:var(--dn-bg);border-color:transparent}
 .up{color:var(--up)} .dn{color:var(--dn)}
@@ -123,7 +123,7 @@ h1,h2,h3{text-wrap:balance}
 .lab:hover{background:var(--raise)}
 .lab b{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;line-height:1.2}
 .lab b i{width:10px;height:10px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px var(--k)}
-.lab span{display:block;margin-top:2px;font:500 11.5px/1.3 var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.lab span{display:block;margin-top:2px;font:500 11.5px/1.3 var(--mono);color:var(--mute);font-variant-numeric:proportional-nums lining-nums}
 .has-sel .lab:not(.sel){opacity:.4}
 .lab.sel{background:var(--raise);box-shadow:inset 0 0 0 1.5px var(--ink)}
 
@@ -167,16 +167,16 @@ h1,h2,h3{text-wrap:balance}
 .sym{display:flex;align-items:baseline;gap:8px;min-width:0}
 .sym b{font-weight:800;letter-spacing:-.01em}
 .sym em{font-style:normal;font-weight:500;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.val{font:600 14px var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
-.r2{margin-top:3px;color:var(--mute);font:500 12px/1.4 var(--sans);font-variant-numeric:tabular-nums}
-.r3{margin-top:3px;color:var(--mute);font:500 11.5px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.val{font:600 14px var(--sans);font-variant-numeric:proportional-nums lining-nums;letter-spacing:-.02em;white-space:nowrap}
+.r2{margin-top:3px;color:var(--mute);font:500 12px/1.4 var(--sans);font-variant-numeric:proportional-nums lining-nums}
+.r3{margin-top:3px;color:var(--mute);font:500 11.5px/1.4 var(--sans);font-variant-numeric:proportional-nums lining-nums}
 .r2 span,.r3 span{min-width:0}
 .r2 span:last-child{white-space:nowrap;text-align:right}
 .r3{display:block}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .gbar{margin:0 2px 10px}
 .brk{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);display:grid;gap:4px}
-.brk div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--mute);font:500 11.5px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+.brk div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--mute);font:500 11.5px/1.4 var(--mono);font-variant-numeric:proportional-nums lining-nums}
 .brk span:first-child{white-space:nowrap}
 .brk span:last-child{text-align:right;white-space:nowrap}
 .apr{display:inline-block;padding:0 6px;border-radius:6px;background:var(--raise);border:1px solid var(--line);font:500 10.5px/1.6 var(--mono);color:var(--mute);white-space:nowrap}
@@ -608,6 +608,13 @@ function filterBar(){
   if(!S.cls)return '';
   return '<div class="filt">Showing '+esc(CLS[S.cls].name)+'<button type="button" data-cls="'+S.cls+'" aria-label="Clear class filter">✕</button></div>';
 }
+function ageLabel(ms){
+  var h=Math.floor(ms/36e5);
+  if(h<2)return 'over an hour old';
+  if(h<24)return h+' hours old';
+  var d=Math.floor(h/24);
+  return d+(d===1?' day old':' days old');
+}
 function priceBar(){
   if(isDemo()||!plist().length)return '';
   var latest=0;plist().forEach(function(d){var t=Date.parse(d.asOf);if(!isNaN(t)&&t>latest)latest=t});
@@ -617,7 +624,7 @@ function priceBar(){
   var btn=(S.psample||S.mcp)?(busy?'<button type="button" class="btn sm" disabled>Refreshing…</button>':'<button type="button" class="btn sm" data-act="prices">Refresh prices</button>'):'';
   var tog=canAuto()&&!simple()?'<button type="button" class="tog" data-act="auto" aria-pressed="'+(autoOn()?'true':'false')+'" aria-label="Auto refresh every '+Math.round(AUTO_MS/1000)+' seconds" title="Refresh prices every '+Math.round(AUTO_MS/1000)+' seconds while this page is open"><i aria-hidden="true"></i>Auto · <span class="cd">'+esc(cdText())+'</span></button>':'';
   if(!txt&&!btn)return '';
-  return '<div class="pricebar"><span>'+esc(txt)+(pi&&pi.stale?' <b class="stale">· over an hour old</b>':'')+(busy?' · <button type="button" class="link" data-act="pstop">Stop</button>':'')+'</span><span class="pbr">'+tog+btn+'</span></div>'+(S.pmsg?'<p class="pmsg" role="status">'+esc(S.pmsg)+'</p>':'');
+  return '<div class="pricebar"><span>'+esc(txt)+(pi&&pi.stale?' <b class="stale">· '+ageLabel(pi.age)+'</b>':'')+(busy?' · <button type="button" class="link" data-act="pstop">Stop</button>':'')+'</span><span class="pbr">'+tog+btn+'</span></div>'+(S.pmsg?'<p class="pmsg" role="status">'+esc(S.pmsg)+'</p>':'');
 }
 function loading(){return '<div class="empty"><div class="pulse"></div><p>Loading your portfolios…</p></div>'}
 function demoBanner(){
@@ -780,8 +787,6 @@ function viewAssetsAdv(sts){
   h+='<div class="ctl">'+seg('Show','mv',[['all','All'],['gain','Gainers'],['loss','Losers']],S.mv)+seg('Period','per',[['24h','24h'],['all','All time']],S.per)+'</div>';
   h+='<div class="navs fl" aria-label="Asset class"><button type="button" data-act="cls-all" aria-current="'+(!S.cls)+'">All</button>'
     +CLASSES.filter(function(c){return present[c.id]}).map(function(c){return '<button type="button" data-cls="'+c.id+'" aria-current="'+(S.cls===c.id)+'">'+esc(c.name)+'</button>'}).join('')+'</div>';
-  if(sts.length>1)h+='<div class="navs fl" aria-label="Portfolio"><button type="button" data-act="pf" data-id="" aria-current="'+(!S.pf)+'">All portfolios</button>'
-    +sts.map(function(st){return '<button type="button" data-act="pf" data-id="'+esc(st.p.id)+'" aria-current="'+(S.pf===st.p.id)+'">'+esc(st.p.name)+'</button>'}).join('')+'</div>';
   if(rows.length)h+=advHold(rows,tot);
   else h+='<div class="empty"><p>'+(S.mv==='gain'?'No gainers':S.mv==='loss'?'No losers':'Nothing here')+(S.cls?' in '+esc(CLS[S.cls].name):'')+(S.mv==='all'?'.':' for '+(S.per==='24h'?'the last 24 hours':'all time')+'.')+'</p></div>';
   if(mr.miss)h+='<p class="sub" style="margin:12px 4px 0;color:var(--mute);font-size:12.5px">'+(S.per==='24h'?(S.chgBusy?'Loading 24h changes… ':plural(mr.miss,'asset')+' without a 24h change yet. '):plural(mr.miss,'asset')+' without a buy price, so no all-time change. ')+(S.per==='24h'&&!S.chgBusy?'Tap Refresh prices on Home to try again.':'')+'</p>';
@@ -857,10 +862,10 @@ function viewOne(p){
    +(st.pnl!==null||chips.length?'<div class="chips">'+chips.join('')+(!simple()&&st.basis!==null&&st.basis>0?chip('','','Invested '+m(st.basis,cur)+(st.total>0&&st.partial/st.total>0.01?' (holdings with cost data)':'')):'')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+'</div>':'')
    +((fin(p.totalPnl)||fin(p.invested))&&!st.coinCost?'<p class="sub">Only a portfolio-wide gain or loss was available, so buy prices per holding are unknown. Add what you paid with the Update button below.</p>':'')
    +(cl.length&&!simple()?coreHTML(cl,st.total,cur):'')
+   +priceBar()
    +'</div>'
    +'<div class="acts" style="margin-top:14px">'
    +'<button type="button" class="btn" data-act="pset" data-id="'+esc(p.id)+'">Portfolio settings</button></div>'
-   +(S.psample&&!demo?'<div style="margin-top:12px">'+priceBar().replace(/^<div class="pricebar">/,'<div class="pricebar" style="border-top:0;padding-top:0;margin-top:0">')+'</div>':'')
    +'</section><section class="main">'+(demo?demoBanner():'');
   if(!st.hs.length)return h+'<div class="empty"><h2>No holdings yet</h2><p>Update from a screenshot or add holdings by hand.</p></div></section></div>';
   if(simple()){
@@ -885,7 +890,7 @@ function tabIcon(k){
   return '<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
 }
 function renderTabs(){
-  var cur=S.view!=='all'?'home':(S.tab||'home'),el=$('#tabbar');if(!el)return;
+  var cur=S.view!=='all'?'assets':(S.tab||'home'),el=$('#tabbar');if(!el)return;
   function b(k,l,plus){return '<button type="button" '+(plus?'class="plus" data-act="plus" aria-label="Update"':'data-act="tab" data-tab="'+k+'" aria-current="'+(cur===k)+'"')+'>'+(plus?'<span class="c">'+tabIcon(k)+'</span>':tabIcon(k))+'<span>'+l+'</span></button>'}
   el.innerHTML='<div class="tb">'+b('home','Home')+b('assets','Assets')+b('plus','Update',true)+b('me','Me')+'</div>';
 }
@@ -897,9 +902,13 @@ function plusHTML(){
   return h+'<button type="button" class="pbtn" data-act="add"><b>New portfolio</b><small>For you, or for someone else</small></button></div>';
 }
 function renderNav(){
-  var n=$('#navs'),list=docs(),h='<button type="button" data-view="all" aria-current="'+(S.view==='all')+'">All</button>';
-  list.forEach(function(d){h+='<button type="button" data-view="'+esc(d.id)+'" aria-current="'+(S.view===d.id)+'">'+esc(d.name)+'</button>'});
-  n.innerHTML=h;n.hidden=(S.view==='all'&&S.tab!=='home');
+  var n=$('#navs'),list=docs(),h='';
+  if(S.view==='all'&&S.tab==='home')h='<button type="button" data-view="all" data-tab="home" aria-current="true">Overview</button>';
+  else{
+    h='<button type="button" data-view="all" data-tab="assets" aria-current="'+(S.view==='all')+'">All</button>';
+    list.forEach(function(d){h+='<button type="button" data-view="'+esc(d.id)+'" aria-current="'+(S.view===d.id)+'">'+esc(d.name)+'</button>'});
+  }
+  n.innerHTML=h;n.hidden=(S.view==='all'&&S.tab==='me');
   var cur=$('#curbtn');if(cur)cur.textContent=S.disp||'USD';
 }
 var installEv=null;
@@ -2014,7 +2023,7 @@ function priceInfo(){
     srcs[(pr.src&&pr.src[s])||'web search']=1;
   });
   if(!any)return null;
-  return {t:new Date(oldest).toISOString(),stale:Date.now()-oldest>36e5,src:Object.keys(srcs).join(' + ')};
+  return {t:new Date(oldest).toISOString(),stale:Date.now()-oldest>36e5,age:Date.now()-oldest,src:Object.keys(srcs).join(' + ')};
 }
 function canAuto(){return !!(OFFLINE||S.mcp)}
 function cdText(){
@@ -2141,7 +2150,7 @@ function refreshPrices(opts){
       var cnt={};Object.keys(rec.src).forEach(function(s){cnt[rec.src[s]]=(cnt[rec.src[s]]||0)+1});
       var from=Object.keys(cnt).map(function(k){return cnt[k]+' from '+k});
       var miss=items.filter(function(i){return !fin(rec.prices[i.sym])}).map(function(i){return i.sym});
-      S.pmsg=why+'Updated '+n+' of '+items.length+' prices ('+from.join(', ')+')'+(fxn?' and '+plural(fxn,'exchange rate'):'')+'.'
+      S.pmsg=why+'Updated '+n+' of '+items.length+' prices'+(plist().length>1?' across all portfolios':'')+' ('+from.join(', ')+')'+(fxn?' and '+plural(fxn,'exchange rate'):'')+'.'
         +(miss.length?' No price for '+miss.join(', ')+', so '+(miss.length>1?'they keep':'it keeps')+' the value you last saved.':'')
         +(skipped.length?' Skipped '+skipped.join(', ')+' because the price looked far off your records.':'');
     }
@@ -2271,11 +2280,11 @@ function setupImport(){
 }
 
 /* ---------- events ---------- */
-function go(v){S.view=v;S.cls=null;if(v==='all')S.tab='home';try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
+function go(v,tab){S.view=v;S.cls=null;S.tab=v==='all'?(tab==='assets'?'assets':'home'):'assets';try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
 function sheetField(sel){return $(sel,$('#sheet-body'))}
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-act],[data-view],[data-cls]');if(!t)return;
-  if(t.dataset.view&&!t.dataset.act){e.preventDefault();go(t.dataset.view);return}
+  if(t.dataset.view&&!t.dataset.act){e.preventDefault();go(t.dataset.view,t.dataset.tab);return}
   if(t.dataset.cls&&!t.dataset.act){S.cls=S.cls===t.dataset.cls?null:t.dataset.cls;if(S.view==='all'&&S.cls)S.tab='assets';S.fk=t.dataset.cls;render();return}
   var a=t.dataset.act,id=t.dataset.id;
   if(a==='add')openSheet({kind:'add'});
