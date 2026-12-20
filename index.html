@@ -1348,7 +1348,15 @@ function rowHTML(r,cur){
    +'<label class="full">Paid in total ('+esc(cur)+', optional)<input class="in num" data-f="cost" inputmode="decimal" placeholder="Used for average buy price and gain" value="'+esc(r.cost)+'"></label>'
    +'<button type="button" class="btn sm rm" data-act="del" data-uid="'+u+'" aria-label="Remove '+esc(r.sym||'row')+'">Remove</button></div>';
 }
+function dupHTML(){
+  var l=sheet.dupAsk.join(', ');
+  return '<p class="hint">You already hold <b>'+esc(l)+'</b>. What should the new entry do?</p>'
+   +'<p class="note"><b>Add to what I hold</b><br>Adds the new units and the amount paid to your current holding. Your average buy price and gain or loss update on their own.</p>'
+   +'<p class="note"><b>Replace it</b><br>Overwrites the old numbers. Use this to correct a mistake.</p>'
+   +'<div class="acts"><button type="button" class="btn pri" data-act="dup-add">Add to what I hold</button><button type="button" class="btn" data-act="dup-rep">Replace it</button><button type="button" class="btn" data-act="dup-back">Back</button></div>';
+}
 function editHTML(){
+  if(sheet.dupAsk)return dupHTML();
   var d=S.docs[sheet.id],cur=edCur(),codes=edCodes(d);
   return '<p class="hint">Amounts are units held, such as shares, coins or ounces. Values are in '+esc(cur)+(cur!==d.currency?', and are saved in '+esc(d.currency)+' at the saved exchange rate':'')+'.</p>'
    +(codes.length>1?'<div class="fld"><label for="ed-cur">Enter values in</label><select id="ed-cur" class="in">'+codes.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+esc(c)+' · '+esc(curName(c))+'</option>'}).join('')+'</select></div>':'')+'<div id="rows">'+sheet.rows.map(function(r){return rowHTML(r,cur)}).join('')+'</div>'
@@ -1365,14 +1373,14 @@ function delRow(uid){
   var el=$('.erow[data-uid="'+uid+'"]');if(el)el.remove();
 }
 function saveEdit(){
-  var rows=sheet.rows,out=[],seen={};
+  var rows=sheet.rows,out=[],seen={},dups={},choice=sheet.dupChoice;sheet.dupChoice=null;
   for(var i=0;i<rows.length;i++){
     var r=rows[i];
     if(!r.sym.trim()&&!r.amount.trim()&&!r.value.trim())continue;
     var sym=r.sym.trim().toUpperCase().replace(/[^A-Z0-9.\-]/g,'').slice(0,14),a=num(r.amount),v=num(r.value),c=r.cost.trim()===''?null:num(r.cost);
     if(!sym){setErr('Row '+(i+1)+' needs a symbol.');return}
     var ac=cleanAcct(r.acct||''),sk=sym+'|'+acctKey(ac);
-    if(seen[sk]){setErr(sym+' appears twice'+(ac?' in '+ac:'')+'. Combine them into one row, or give them different account names.');return}
+    if(seen[sk])dups[sk]=sym+(ac?' ('+ac+')':'');
     if(a===null||a<0){setErr(sym+': units held must be a number, zero or more.');return}
     if(v===null||v<0){setErr(sym+': value must be a number, zero or more.');return}
     if(c!==null&&(c<0)){setErr(sym+': amount paid must be zero or more.');return}
@@ -1392,13 +1400,37 @@ function saveEdit(){
     var unchanged=r.orig&&Math.abs((+o.amount||0)-a)<1e-12&&Math.abs((+o.value||0)-v)<0.005&&((c===null&&origCost===null)||(c!==null&&origCost!==null&&Math.abs(origCost-c)<0.01));
     if(unchanged){['pnl','pnlPct','chgPct','cost'].forEach(function(k){if(fin(o[k]))h[k]=o[k]})}
     else if(c!==null)h.cost=c;
-    out.push(h);
+    h._sk=sk;out.push(h);
   }
+  var dk=Object.keys(dups),note='';
+  if(dk.length){
+    if(!choice){sheet.dupAsk=dk.map(function(k){return dups[k]});renderSheet();return}
+    var grouped={},res=[];
+    out.forEach(function(h){(grouped[h._sk]=grouped[h._sk]||[]).push(h)});
+    out.forEach(function(h){
+      var g=grouped[h._sk];if(!g){return}
+      if(g.length===1){res.push(h);delete grouped[h._sk];return}
+      delete grouped[h._sk];
+      if(choice==='rep'){res.push(g[g.length-1]);return}
+      var m=Object.assign({},g[0]);m.amount=0;m.value=0;var cs=0,allc=true;
+      g.forEach(function(x){
+        m.amount+=x.amount;m.value+=x.value;
+        var xc=fin(x.cost)?x.cost:(fin(x.pnl)?x.value-x.pnl:null);
+        if(xc===null)allc=false;else cs+=xc;
+      });
+      ['pnl','pnlPct','chgPct','cost'].forEach(function(k){delete m[k]});
+      m.amount=Math.round(m.amount*1e10)/1e10;m.value=Math.round(m.value*100)/100;
+      if(allc)m.cost=Math.round(cs*100)/100;else note=' '+m.sym+' has no gain or loss because one part has no amount paid.';
+      res.push(m);
+    });
+    out=res;
+  }
+  out.forEach(function(h){delete h._sk});
   var doc=S.docs[sheet.id],now=new Date().toISOString();
   var nd={name:doc.name,currency:doc.currency,order:doc.order||1,asOf:now,updatedAt:now,source:'manual',holdings:out};
   var inv=investedOf(doc,(doc.holdings||[]).reduce(function(a,h){return a+(+h.value||0)},0));
   if(inv!==null&&out.some(function(h){return !fin(h.cost)&&!fin(h.pnl)}))nd.invested=inv;
-  saveDoc(sheet.id,nd);closeSheet();toast('Saved '+doc.name);
+  saveDoc(sheet.id,nd);closeSheet();toast('Saved '+doc.name+'.'+note);
 }
 
 /* --- symbol suggestions and live value in the holding editor --- */
@@ -2261,6 +2293,9 @@ document.addEventListener('click',function(e){
   else if(a==='acct-pick'&&sheet){sheet.acct=t.dataset.v||'';renderSheet()}
   else if(a==='save-shot')saveShot();else if(a==='add-row')addRow();else if(a==='del')delRow(t.dataset.uid);
   else if(a==='save-edit')saveEdit();
+  else if(a==='dup-add'&&sheet){sheet.dupAsk=null;sheet.dupChoice='add';saveEdit()}
+  else if(a==='dup-rep'&&sheet){sheet.dupAsk=null;sheet.dupChoice='rep';saveEdit()}
+  else if(a==='dup-back'&&sheet){sheet.dupAsk=null;renderSheet()}
   else if(a==='a-go')createPortfolio(t.dataset.next);
   else if(a==='a-look'){
     var code=sheet.other?String((sheetField('#a-code')||{}).value||'').toUpperCase():sheetField('#a-cur').value;
