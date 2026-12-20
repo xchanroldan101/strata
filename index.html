@@ -764,10 +764,10 @@ function viewOne(p){
    +'<div class="sub">'+plural(st.hs.length,'holding')+' · '+(st.live?'prices from '+esc(when((priceInfo()||{t:S.prices.asOf}).t))+', amounts from '+esc(when(p.asOf)):'as of '+esc(when(p.asOf))+src)+'</div>'
    +acctSummary(st)
    +(st.pnl!==null||chips.length?'<div class="chips">'+chips.join('')+(st.basis!==null&&st.basis>0?chip('','','Invested '+m(st.basis,cur)+(st.total>0&&st.partial/st.total>0.01?' (holdings with cost data)':'')):'')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+'</div>':'')
-   +((fin(p.totalPnl)||fin(p.invested))&&!st.coinCost?'<p class="sub">Only a portfolio-wide gain or loss was available, so buy prices per holding are unknown. Add what you paid under Edit holdings.</p>':'')
+   +((fin(p.totalPnl)||fin(p.invested))&&!st.coinCost?'<p class="sub">Only a portfolio-wide gain or loss was available, so buy prices per holding are unknown. Add what you paid with the Update button below.</p>':'')
    +(cl.length&&!simple()?coreHTML(cl,st.total,cur):'')
    +'</div>'
-   +'<div class="acts" style="margin-top:14px">'+'<button type="button" class="btn pri" data-act="edit" data-id="'+esc(p.id)+'">Edit holdings</button>'
+   +'<div class="acts" style="margin-top:14px">'
    +'<button type="button" class="btn" data-act="pset" data-id="'+esc(p.id)+'">Portfolio settings</button></div>'
    +(S.psample&&!demo?'<div style="margin-top:12px">'+priceBar().replace(/^<div class="pricebar">/,'<div class="pricebar" style="border-top:0;padding-top:0;margin-top:0">')+'</div>':'')
    +'</section><section class="main">'+(demo?demoBanner():'');
@@ -790,8 +790,8 @@ function tabIcon(k){
 }
 function renderTabs(){
   var cur=S.view!=='all'?'home':(S.tab||'home'),el=$('#tabbar');if(!el)return;
-  function b(k,l,plus){return '<button type="button" '+(plus?'class="plus" data-act="plus" aria-label="Add"':'data-act="tab" data-tab="'+k+'" aria-current="'+(cur===k)+'"')+'>'+(plus?'<span class="c">'+tabIcon(k)+'</span>':tabIcon(k))+'<span>'+l+'</span></button>'}
-  el.innerHTML='<div class="tb">'+b('home','Home')+b('assets','Assets')+b('plus','Add',true)+b('me','Me')+'</div>';
+  function b(k,l,plus){return '<button type="button" '+(plus?'class="plus" data-act="plus" aria-label="Update"':'data-act="tab" data-tab="'+k+'" aria-current="'+(cur===k)+'"')+'>'+(plus?'<span class="c">'+tabIcon(k)+'</span>':tabIcon(k))+'<span>'+l+'</span></button>'}
+  el.innerHTML='<div class="tb">'+b('home','Home')+b('assets','Assets')+b('plus','Update',true)+b('me','Me')+'</div>';
 }
 function plusHTML(){
   var cur=S.view!=='all'?getDoc(S.view):null,l=cur?[cur]:plist(),h='<div class="plus-sheet">';
@@ -803,7 +803,7 @@ function plusHTML(){
 function renderNav(){
   var n=$('#navs'),list=docs(),h='<button type="button" data-view="all" aria-current="'+(S.view==='all')+'">All</button>';
   list.forEach(function(d){h+='<button type="button" data-view="'+esc(d.id)+'" aria-current="'+(S.view===d.id)+'">'+esc(d.name)+'</button>'});
-  n.innerHTML=h;n.hidden=(S.view==='all');
+  n.innerHTML=h;n.hidden=(S.view==='all'&&S.tab!=='home');
   var cur=$('#curbtn');if(cur)cur.textContent=S.disp||'USD';
 }
 var installEv=null;
@@ -871,7 +871,7 @@ function renderSheet(){
   else if(sheet.kind==='shot'){t.textContent='Update '+nm;b.innerHTML=sheet.step==='pick'?shotPick():sheet.step==='reading'?shotReading():shotReview()}
   else if(sheet.kind==='edit'){t.textContent='Edit '+nm;b.innerHTML=editHTML()}
   else if(sheet.kind==='pset'){t.textContent='Portfolio settings';b.innerHTML=psetHTML(p)}
-  else if(sheet.kind==='plus'){t.textContent='Add';b.innerHTML=plusHTML()}
+  else if(sheet.kind==='plus'){t.textContent='Update';b.innerHTML=plusHTML()}
   else if(sheet.kind==='money'){t.textContent='Currency and rates';b.innerHTML=moneyHTML()}
 }
 function currencyOptions(sel,extra){
