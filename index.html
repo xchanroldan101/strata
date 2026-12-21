@@ -325,7 +325,10 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
 .card .srow b{display:block;font-weight:700}
 .card .srow small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
 .card .curs{margin-top:12px}
-.chips .seg button{padding:5px 11px;min-height:0;font:600 12px/1.3 var(--sans)}
+.chips .seg,.chips .chip{height:36px;box-sizing:border-box}
+.chips .seg button{display:inline-flex;align-items:center;padding:0 14px;min-height:0;font:500 12px/1 var(--mono);letter-spacing:.02em}
+.chips .seg button[aria-pressed="false"]{color:var(--mute)}
+.chips .chip{padding:0 14px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .seg button{border:0;background:none;padding:8px 14px;font-weight:700;min-height:36px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
