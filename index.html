@@ -402,7 +402,7 @@ function curName(c){try{return new Intl.DisplayNames(undefined,{type:'currency'}
 var LS='strata-v1';
 var OFFLINE=!!window.STRATA_STANDALONE;
 var AUTO_MS=+window.STRATA_AUTO_MS||30000,autoT=null;
-var S={tab:'home',mv:'all',per:'24h',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
+var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',per:'24h',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
   sample:null,imgs:null,psample:null,pricing:null,pmsg:'',col:null,unsub:null,fk:null};
 var sheet=null,opener=null,toastT=null,undo=null;
 
@@ -1118,7 +1118,7 @@ function createPortfolio(next){
   var dup=plist().some(function(d){return d.name.toLowerCase()===name.toLowerCase()});
   if(dup){setErr('You already have a portfolio called '+name+'.');return}
   if(rv!==null&&rv>0&&code!=='USD'){S.fx[code]=rv}
-  if(plist().length===0)S.disp=code;
+  if(plist().length===0&&code!=='USD'&&!(rv!==null&&rv>0))S.disp=code;
   var order=plist().reduce(function(a,d){return Math.max(a,d.order||0)},0)+1,id=newId(),now=new Date().toISOString();
   S.fx.USD=1;
   var doc={name:name,currency:code,order:order,asOf:now,updatedAt:now,source:'manual',holdings:[]};
@@ -2641,7 +2641,7 @@ function applyPrices(p){
   S.prices={asOf:p.asOf,prices:p.prices,at:at,src:src,ids:ids,miss:miss,fxAsOf:(typeof p.fxAsOf==='string'&&!isNaN(Date.parse(p.fxAsOf)))?p.fxAsOf:null};
 }
 function ensureDisp(){
-  if(!S.disp||!/^[A-Z]{3}$/.test(S.disp)){var f=plist()[0];S.disp=f?f.currency:'USD'}
+  if(!S.disp||!/^[A-Z]{3}$/.test(S.disp)){S.disp='USD'}
 }
 function goLocal(note){
   S.mode='local';S.ready=true;S.note=note||'';ensureDisp();render();
