@@ -325,6 +325,7 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
 .card .srow b{display:block;font-weight:700}
 .card .srow small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
 .card .curs{margin-top:12px}
+.chips .seg button{padding:5px 11px;min-height:0;font:600 12px/1.3 var(--sans)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .seg button{border:0;background:none;padding:8px 14px;font-weight:700;min-height:36px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
@@ -726,7 +727,6 @@ function pnlChips(pnl,basis,pnlPct,disp,sts){
 }
 function pnlChipsBase(pnl,basis,pnlPct,disp,wrap){
   var out='';
-  if(!simple()&&basis!==null&&basis>0)out+=chip('','','Invested '+disp(basis));
   if(pnl!==null){var u=pnl>=0;out+=chip(u?'up':'dn',u?'▲':'▼','P&amp;L '+disp(pnl,true)+(pnlPct!==null&&pnlPct!==undefined?' ('+pct(pnlPct)+')':''))}
   return wrap?(out?'<div class="chips">'+out+'</div>':''):out;
 }
@@ -1001,7 +1001,7 @@ function viewOne(p){
    +(cv===null&&cur!==S.disp?'<p class="sub warn">No rate set for '+esc(cur)+', so values stay in '+esc(cur)+'.</p>':'')
    +'<div class="sub">'+plural(st.hs.length,'holding')+' · '+(st.live?'prices from '+esc(when((priceInfo()||{t:S.prices.asOf}).t))+', amounts from '+esc(when(p.asOf)):'as of '+esc(when(p.asOf))+src)+'</div>'
    +(simple()?'':acctSummary(st))
-   +(!simple()&&!demo&&S.hper==='24h'?'<div class="chips">'+hperSeg()+dayChips([st])+'</div>':(st.pnl!==null||chips.length?'<div class="chips">'+(simple()||demo?'':hperSeg())+chips.join('')+(!simple()&&st.basis!==null&&st.basis>0?chip('','','Invested '+m(st.basis,cur)+(st.total>0&&st.partial/st.total>0.01?' (holdings with cost data)':'')):'')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+'</div>':''))
+   +(!simple()&&!demo&&S.hper==='24h'?'<div class="chips">'+hperSeg()+dayChips([st])+'</div>':(st.pnl!==null||chips.length?'<div class="chips">'+(simple()||demo?'':hperSeg())+chips.join('')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+'</div>':''))
    +((fin(p.totalPnl)||fin(p.invested))&&!st.coinCost?'<p class="sub">Only a portfolio-wide gain or loss was available, so buy prices per holding are unknown. Add what you paid with the Update button below.</p>':'')
    +(cl.length&&!simple()?coreHTML(cl,st.total,cur,[st]):'')
    +priceBar()
