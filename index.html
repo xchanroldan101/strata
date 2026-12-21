@@ -403,7 +403,7 @@ function curName(c){try{return new Intl.DisplayNames(undefined,{type:'currency'}
 var LS='strata-v1';
 var OFFLINE=!!window.STRATA_STANDALONE;
 var AUTO_MS=+window.STRATA_AUTO_MS||30000,autoT=null;
-var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',per:'24h',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
+var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',per:'all',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
   sample:null,imgs:null,psample:null,pricing:null,pmsg:'',col:null,unsub:null,fk:null};
 var sheet=null,opener=null,toastT=null,undo=null;
 
@@ -915,7 +915,7 @@ function scopeList(sts,one){
   var mr=moveRows(rows);rows=mr.rows;
   function seg(label,k,opts,cur){return '<span class="seg" role="group" aria-label="'+label+'">'+opts.map(function(o){return '<button type="button" data-act="'+k+'" data-to="'+o[0]+'" aria-pressed="'+(cur===o[0]?'true':'false')+'">'+o[1]+'</button>'}).join('')+'</span>'}
   var h='<div class="sech"><h2>'+title+'</h2><small>'+plural(rows.length,'asset')+'</small></div>';
-  h+='<div class="ctl">'+seg('Show','mv',[['all','All'],['gain','Gainers'],['loss','Losers']],S.mv)+seg('Period','per',[['24h','24h'],['all','All time']],S.per)+'</div>';
+  h+='<div class="ctl">'+seg('Show','mv',[['all','All'],['gain','Gainers'],['loss','Losers']],S.mv)+seg('Period','per',[['all','All time'],['24h','24h']],S.per)+'</div>';
   h+='<div class="navs fl" aria-label="Asset class"><button type="button" data-act="cls-all" aria-current="'+(!S.cls)+'">All</button>'
     +CLASSES.filter(function(c){return present[c.id]}).map(function(c){return '<button type="button" data-cls="'+c.id+'" aria-current="'+(S.cls===c.id)+'">'+esc(c.name)+'</button>'}).join('')+'</div>';
   if(rows.length)h+=advHold(rows,tot);
