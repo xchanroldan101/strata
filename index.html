@@ -402,7 +402,7 @@ function curName(c){try{return new Intl.DisplayNames(undefined,{type:'currency'}
 var LS='strata-v1';
 var OFFLINE=!!window.STRATA_STANDALONE;
 var AUTO_MS=+window.STRATA_AUTO_MS||30000,autoT=null;
-var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',per:'24h',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
+var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',per:'24h',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
   sample:null,imgs:null,psample:null,pricing:null,pmsg:'',col:null,unsub:null,fk:null};
 var sheet=null,opener=null,toastT=null,undo=null;
 
@@ -703,11 +703,32 @@ function miniBar(list,total){
 
 /* ---------- views ---------- */
 function chip(c,arrow,text){return '<span class="chip '+c+'">'+(arrow?arrow+' ':'')+text+'</span>'}
-function pnlChips(pnl,basis,pnlPct,disp){
+function hperSeg(){
+  return '<span class="seg" role="group" aria-label="P&amp;L period">'+[['all','All time'],['24h','24h']].map(function(o){return '<button type="button" data-act="hper" data-to="'+o[0]+'" aria-pressed="'+(S.hper===o[0]?'true':'false')+'">'+o[1]+'</button>'}).join('')+'</span>';
+}
+function dayChips(sts){
+  var rows=consolidate(sts,false).filter(function(r){return r.cls!=='cash'&&r.cls!=='other'&&r.v>0});
+  var sum=0,prior=0,n=0;
+  rows.forEach(function(r){var c=chgPct(r.sym);if(c===null||c<=-100)return;var q=r.v/(1+c/100);sum+=r.v-q;prior+=q;n++});
+  if(!n)return chip('','',S.chgBusy?'24h loading…':'24h not available yet');
+  var u=sum>=0,out=chip(u?'up':'dn',u?'▲':'▼','24h '+signed(sum,S.disp)+' ('+pct(prior>0?sum/prior*100:0)+')');
+  if(n<rows.length)out+=chip('','',n+' of '+rows.length+' holdings');
+  return out;
+}
+function pnlChips(pnl,basis,pnlPct,disp,sts){
+  var out='';
+  if(sts&&!simple()){
+    if(S.hper==='24h')return '<div class="chips">'+hperSeg()+dayChips(sts)+'</div>';
+    var o2=pnlChipsBase(pnl,basis,pnlPct,disp);
+    return '<div class="chips">'+hperSeg()+o2+'</div>';
+  }
+  return pnlChipsBase(pnl,basis,pnlPct,disp,true);
+}
+function pnlChipsBase(pnl,basis,pnlPct,disp,wrap){
   var out='';
   if(!simple()&&basis!==null&&basis>0)out+=chip('','','Invested '+disp(basis));
   if(pnl!==null){var u=pnl>=0;out+=chip(u?'up':'dn',u?'▲':'▼','P&amp;L '+disp(pnl,true)+(pnlPct!==null&&pnlPct!==undefined?' ('+pct(pnlPct)+')':''))}
-  return out?'<div class="chips">'+out+'</div>':'';
+  return wrap?(out?'<div class="chips">'+out+'</div>':''):out;
 }
 function filterBar(){
   if(!S.cls)return '';
@@ -804,10 +825,10 @@ function refreshChg(force){
     S.chgBusy=false;
     var n=Object.keys(out).length;
     if(n){S.chg=S.chg||{};Object.keys(out).forEach(function(s){S.chg[s]={p:out[s],at:Date.now()}});lsSet()}
-    if(S.tab==='assets'||S.view!=='all')render();
+    if(S.tab==='assets'||S.view!=='all'||S.hper==='24h')render();
   };
   Promise.all(jobs.map(function(j){return j.then(function(){},function(){})})).then(done,done);
-  if(S.tab==='assets'||S.view!=='all')render();
+  if(S.tab==='assets'||S.view!=='all'||S.hper==='24h')render();
 }
 function moveRows(rows){
   var per=S.per;
@@ -916,7 +937,7 @@ function viewAssets(){
    +'<div class="big">'+money(tot,S.disp)+'</div>'
    +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(ag.n,'holding')+'</div>'
    +(simple()?'':pfSummary(sts,tot))
-   +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)})
+   +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)},sts)
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
    +(cl.length&&!simple()?coreHTML(cl,tot,S.disp,sts):'')
    +priceBar()+'</div></section><section class="main">'+(demo?demoBanner():'');
@@ -941,7 +962,7 @@ function viewHome(){
    +'<div class="big">'+money(tot,S.disp)+'</div>'
    +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(ag.n,'holding')+'</div>'
    +curSwitch()
-   +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)})
+   +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)},sts)
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
    +(cl.length&&!simple()?coreHTML(cl,tot,S.disp,sts):'')
    +priceBar()+'</div></section>';
@@ -980,7 +1001,7 @@ function viewOne(p){
    +(cv===null&&cur!==S.disp?'<p class="sub warn">No rate set for '+esc(cur)+', so values stay in '+esc(cur)+'.</p>':'')
    +'<div class="sub">'+plural(st.hs.length,'holding')+' · '+(st.live?'prices from '+esc(when((priceInfo()||{t:S.prices.asOf}).t))+', amounts from '+esc(when(p.asOf)):'as of '+esc(when(p.asOf))+src)+'</div>'
    +(simple()?'':acctSummary(st))
-   +(st.pnl!==null||chips.length?'<div class="chips">'+chips.join('')+(!simple()&&st.basis!==null&&st.basis>0?chip('','','Invested '+m(st.basis,cur)+(st.total>0&&st.partial/st.total>0.01?' (holdings with cost data)':'')):'')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+'</div>':'')
+   +(!simple()&&!demo&&S.hper==='24h'?'<div class="chips">'+hperSeg()+dayChips([st])+'</div>':(st.pnl!==null||chips.length?'<div class="chips">'+(simple()||demo?'':hperSeg())+chips.join('')+(!simple()&&st.basis!==null&&st.basis>0?chip('','','Invested '+m(st.basis,cur)+(st.total>0&&st.partial/st.total>0.01?' (holdings with cost data)':'')):'')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+'</div>':''))
    +((fin(p.totalPnl)||fin(p.invested))&&!st.coinCost?'<p class="sub">Only a portfolio-wide gain or loss was available, so buy prices per holding are unknown. Add what you paid with the Update button below.</p>':'')
    +(cl.length&&!simple()?coreHTML(cl,st.total,cur,[st]):'')
    +priceBar()
@@ -2159,7 +2180,7 @@ function autoTick(){
   if(!S.pricing)autoSchedule(AUTO_MS);
 }
 function afterRefresh(ok,auto){
-  if(ok===true){S.lastRefreshAt=Date.now();S.autoFails=0;S.autoStop=false;if(S.view==='all'&&S.tab==='assets'){try{refreshChg(!auto)}catch(e){}}}
+  if(ok===true){S.lastRefreshAt=Date.now();S.autoFails=0;S.autoStop=false;if((S.view==='all'&&S.tab==='assets')||S.hper==='24h'){try{refreshChg(!auto)}catch(e){}}}
   else if(ok===false&&auto){
     S.autoFails=(S.autoFails||0)+1;
     if(S.autoFails>=3){S.autoStop=true;S.pmsg='Auto-refresh paused after 3 failed tries. Tap Refresh prices to try again.'}
@@ -2488,6 +2509,7 @@ document.addEventListener('click',function(e){
   else if(a==='tab'){var tb=t.dataset.tab;if(tb==='home'||tb==='assets'||tb==='me'){S.tab=tb;S.view='all';S.cls=null;if(tb==='assets')setTimeout(function(){refreshChg()},0);try{history.replaceState(null,'','#all')}catch(x){}render();try{window.scrollTo(0,0)}catch(x){}}}
   else if(a==='plus')openSheet({kind:'plus'});
   else if(a==='mv'){var mvt=t.dataset.to;if(mvt==='all'||mvt==='gain'||mvt==='loss'){S.mv=mvt;render();if(S.per==='24h')refreshChg()}}
+  else if(a==='hper'){var ht=t.dataset.to;if(ht==='24h'||ht==='all'){S.hper=ht;render();if(ht==='24h')refreshChg()}}
   else if(a==='per'){var pt=t.dataset.to;if(pt==='24h'||pt==='all'){S.per=pt;render();if(pt==='24h')refreshChg()}}
   else if(a==='cls-all'){S.cls=null;render()}
   else if(a==='chart'){var ch=t.dataset.to;if(CHARTS.indexOf(ch)>=0){S.chart=ch;savePrefs();render()}}
