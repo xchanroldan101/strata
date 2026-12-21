@@ -729,7 +729,7 @@ function priceBar(){
   var btn=(S.psample||S.mcp)?(busy?'<button type="button" class="btn sm" disabled>Refreshing…</button>':'<button type="button" class="btn sm" data-act="prices">Refresh prices</button>'):'';
   var tog=canAuto()&&!simple()?'<button type="button" class="tog" data-act="auto" aria-pressed="'+(autoOn()?'true':'false')+'" aria-label="Auto refresh every '+Math.round(AUTO_MS/1000)+' seconds" title="Refresh prices every '+Math.round(AUTO_MS/1000)+' seconds while this page is open"><i aria-hidden="true"></i>Auto · <span class="cd">'+esc(cdText())+'</span></button>':'';
   if(!txt&&!btn)return '';
-  return '<div class="pricebar"><span>'+esc(txt)+(pi&&pi.stale?' <b class="stale">· '+ageLabel(pi.age)+'</b>':'')+(busy?' · <button type="button" class="link" data-act="pstop">Stop</button>':'')+'</span><span class="pbr">'+tog+btn+'</span></div>'+(S.pmsg?'<p class="pmsg" role="status">'+esc(S.pmsg)+'</p>':'');
+  return '<div class="pricebar"><span>'+esc(txt)+(pi&&pi.stale?' <b class="stale">· '+ageLabel(pi.age)+'</b>':(pi&&pi.lag?' <b class="stale">· '+pi.lag+' older</b>':''))+(busy?' · <button type="button" class="link" data-act="pstop">Stop</button>':'')+'</span><span class="pbr">'+tog+btn+'</span></div>'+(S.pmsg?'<p class="pmsg" role="status">'+esc(S.pmsg)+'</p>':'');
 }
 function loading(){return '<div class="empty"><div class="pulse"></div><p>Loading your portfolios…</p></div>'}
 function demoBanner(){
@@ -760,9 +760,9 @@ function viewAll(){
 }
 function holdList(rows,tot){
   return '<div class="list">'+rows.map(function(r){
-    var share=tot>0?r.v/tot*100:0;
+    var share=tot>0?r.v/tot*100:0,gp=r.ck>0?(r.vk-r.ck)/r.ck*100:null,g=gp===null?'':'<b class="'+(gp>=0?'up':'dn')+'">'+(gp>=0?'▲':'▼')+' '+pct(gp)+'</b>';
     return '<div class="row">'+icoHTML(r)+'<div class="rb"><div class="r1"><span class="sym"><b>'+esc(r.sym)+'</b>'+(nameOf(r)?'<em>'+esc(nameOf(r))+'</em>':'')+'</span><span class="val">'+money(r.v,S.disp)+'</span></div>'
-     +'<div class="r2"><span>'+amt(r.amount)+(simple()?'':' · '+(share<0.1?'<0.1':share.toFixed(1))+'%')+'</span><span>'+esc(r.from.join(' · '))+'</span></div>'+(r.noPx?noPxNote():'')+'</div></div>';
+     +'<div class="r2"><span>'+amt(r.amount)+(simple()?'':' · '+(share<0.1?'<0.1':share.toFixed(1))+'%')+'</span><span>'+g+(g&&r.from.length?' · ':'')+esc(r.from.join(' · '))+'</span></div>'+(r.noPx?noPxNote():'')+'</div></div>';
   }).join('')+'</div>';
 }
 
@@ -2124,14 +2124,16 @@ function webPrompt(rest,codes,ref){
 }
 function priceInfo(){
   var pr=S.prices;if(!pr||!pr.prices)return null;
-  var oldest=0,any=false,srcs={};
+  var oldest=0,newest=0,any=false,srcs={},ts=[];
   Object.keys(pr.prices).forEach(function(s){
     var t=Date.parse((pr.at&&pr.at[s])||pr.asOf);
-    if(!isNaN(t)){if(!any||t<oldest)oldest=t;any=true}
+    if(!isNaN(t)){if(!any||t<oldest)oldest=t;if(t>newest)newest=t;any=true;ts.push(t)}
     srcs[(pr.src&&pr.src[s])||'web search']=1;
   });
   if(!any)return null;
-  return {t:new Date(oldest).toISOString(),stale:Date.now()-oldest>36e5,age:Date.now()-oldest,src:Object.keys(srcs).join(' + ')};
+  var asOf=Date.parse(pr.asOf);if(!isNaN(asOf)&&asOf>newest)newest=asOf;
+  var lag=ts.filter(function(t){return newest-t>120000}).length;
+  return {t:new Date(newest).toISOString(),stale:Date.now()-oldest>36e5,age:Date.now()-oldest,lag:lag,src:Object.keys(srcs).join(' + ')};
 }
 function canAuto(){return !!(OFFLINE||S.mcp)}
 function cdText(){
