@@ -254,6 +254,9 @@ button.row:hover,.prow:hover{background:var(--raise)}
 .txsum{display:grid;gap:3px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--raise);border:1px solid var(--line);font-size:13px}.txsum b{font-size:18px;font-variant-numeric:proportional-nums lining-nums}.txsum small{color:var(--mute);font-size:12.5px}
 .fld>span.hint{font-weight:500}
 .tck{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;font-size:14px}.tck input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent)}.tck small{display:block;color:var(--mute);font-size:12.5px}
+.swn{animation:swn .2s ease-out}.swp{animation:swp .2s ease-out}@keyframes swn{from{transform:translateX(36px);opacity:.4}}@keyframes swp{from{transform:translateX(-36px);opacity:.4}}
+body{overflow-x:clip}
+@media (prefers-reduced-motion:reduce){.swn,.swp{animation:none}}
 .hint{color:var(--mute);font-size:13.5px;margin-bottom:14px}
 .fld{display:grid;gap:6px;margin-bottom:14px}
 .fld>span,.fld>label{font-size:12.5px;font-weight:700;color:var(--mute)}
@@ -1173,15 +1176,23 @@ function scopeList(sts,one){
   h+=histLink(sts.map(function(x){return x.p}));
   return h;
 }
+function pfSummary(sts,total){
+  if(sts.length<2||!(total>0))return '';
+  var items=sts.map(function(st){var v=conv(st.total,st.cur,S.disp);return {k:st.p.name,v:v===null?0:v}}).filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v});
+  if(items.length<2)return '';
+  return '<div class="accts" aria-label="Value by portfolio">'+items.map(function(x){var sh=x.v/total*100;return '<div class="acr"><span>'+esc(x.k)+'</span><span>'+money(x.v,S.disp)+' · '+(sh<0.1?'<0.1':sh.toFixed(1))+'%</span></div>'}).join('')+'</div>';
+}
 function viewAssets(){
   var sts=docs().map(pstats),demo=isDemo();
   if(!S.ready&&!sts.length)return loading();
-  var ag=aggregate(sts),tot=ag.total;
+  var ag=aggregate(sts),tot=ag.total,cl=classList(ag.classes,ag.pm);
   var h='<div class="cols"><section class="side"><div class="hero"><div class="lbl">All portfolios'+(demo?' <span class="tag">Sample</span>':'')+'</div>'
    +'<div class="big">'+money(tot,S.disp)+'</div>'
    +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(assetN(sts),'asset')+'</div>'
+   +(simple()?'':pfSummary(sts,tot))
    +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)},sts)
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
+   +(cl.length&&!simple()?coreHTML(cl,tot,S.disp,sts):'')
    +priceBar()+'</div></section><section class="main">'+(demo?demoBanner():'');
   return h+scopeList(sts,null)+'</section></div>';
 }
@@ -2667,6 +2678,41 @@ function setupImport(){
   });
 }
 
+/* ---------- swipe between portfolios on Assets ----------
+   the page follows the finger: swipe left for the next chip, right for the one before */
+function swipeTo(step){
+  if(sheet||S.locked||(S.view==='all'&&S.tab!=='assets'))return false;
+  var l=['all'].concat(docs().map(function(d){return d.id})),i=l.indexOf(S.view)+step;
+  if(i<0||i>=l.length)return false;
+  go(l[i],'assets');
+  var v=$('#view'),c=step>0?'swn':'swp';v.classList.remove('swn','swp');void v.offsetWidth;v.classList.add(c);
+  var n=$('#navs'),b=$('[aria-current="true"]',n);if(b&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;
+  return true;
+}
+function setupSwipe(){
+  var v=$('#view'),st=null;
+  function inScroller(e){for(;e&&e!==v;e=e.parentElement)if(e.scrollWidth>e.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(e).overflowX))return true;return false}
+  v.addEventListener('touchstart',function(e){
+    var t=e.touches[0];st=null;
+    /* leave the screen edges to the phone's own back gesture */
+    if(e.touches.length!==1||t.clientX<24||t.clientX>innerWidth-24||sheet||(S.view==='all'&&S.tab!=='assets')||inScroller(e.target))return;
+    st={x:t.clientX,y:t.clientY,at:Date.now()};
+  },{passive:true});
+  v.addEventListener('touchmove',function(e){
+    if(!st)return;if(e.touches.length!==1){st=null;return}
+    var dx=Math.abs(e.touches[0].clientX-st.x),dy=Math.abs(e.touches[0].clientY-st.y);
+    if(!st.dir&&dx+dy>6)st.dir=dx>dy*1.2?'x':'y';
+    if(st.dir==='y')st=null;                                  /* scrolling the page */
+    else if(st.dir==='x'&&e.cancelable)e.preventDefault();    /* ours, so the browser starts no fling of its own */
+  },{passive:false});
+  v.addEventListener('touchcancel',function(){st=null});
+  v.addEventListener('touchend',function(e){
+    if(!st)return;var t=e.changedTouches[0],dx=t.clientX-st.x,dy=t.clientY-st.y,ms=Date.now()-st.at;st=null;
+    if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.8||ms>700)return;
+    swipeTo(dx<0?1:-1);
+  });
+}
+
 /* ---------- events ---------- */
 function go(v,tab){S.view=v;S.cls=null;S.tab=v==='all'?(tab==='assets'?'assets':'home'):'assets';try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
 function sheetField(sel){return $(sel,$('#sheet-body'))}
@@ -2978,6 +3024,7 @@ function connect(){
   }).catch(function(){});
 }
 function start(){
+  setupSwipe();
   var cache=lsGet();
   if(!cache&&OFFLINE&&!window.STRATA_SEED)S.ui='simple';
   if(!cache&&OFFLINE&&window.STRATA_SEED&&typeof window.STRATA_SEED==='object'){cache=window.STRATA_SEED;try{localStorage.setItem(LS,JSON.stringify(cache))}catch(e){}}
