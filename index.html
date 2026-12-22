@@ -852,7 +852,7 @@ function savePrices(rec,quiet){
 
 /* ---------- the core ---------- */
 var CH=208;
-var CHARTS=['stack','donut','bars','tree','pnl','top'];
+var CHARTS=['stack','donut','bars','tree','pnl','none'];
 function squarify(items,W,H){
   var tot=items.reduce(function(a,i){return a+i.v},0),sc=W*H/tot,q=items.map(function(i){return {it:i,a:i.v*sc}}),out=[],x=0,y=0,w=W,h=H,row=[];
   function worst(r,side){var sm=0,mx=0,mn=1e18;r.forEach(function(e){sm+=e.a;if(e.a>mx)mx=e.a;if(e.a<mn)mn=e.a});return Math.max(side*side*mx/(sm*sm),sm*sm/(side*side*mn))}
@@ -868,13 +868,6 @@ function squarify(items,W,H){
   }
   if(row.length)lay();
   return out;
-}
-function topHTML(sts){
-  var all=consolidate(sts).filter(function(r){return r.v>0}),tot=all.reduce(function(a,r){return a+r.v},0);
-  if(!all.length||!(tot>0))return '';
-  var top=all.slice(0,10),mx=top[0].v,sel=S.cls;
-  return '<div class="rbars" aria-label="Biggest holdings">'+top.map(function(r){var sh=r.v/tot*100;
-    return '<button type="button" class="rb2'+(sel===r.cls?' sel':'')+'" data-cls="'+r.cls+'" aria-pressed="'+(sel===r.cls)+'"><span class="rb2h"><b>'+esc(r.sym)+'</b><span>'+money(r.v,S.disp,true)+' · '+(sh<1?'<1':Math.round(sh))+'%</span></span><span class="rb2t"><i style="width:'+Math.max(r.v/mx*100,1.5).toFixed(2)+'%;background:var(--c-'+r.cls+')"></i></span></button>'}).join('')+(all.length>10?'<p class="sub" style="margin:6px 2px 0;font-size:12px">Showing 10 of '+all.length+'. Bars are sized against the biggest.</p>':'')+'</div>';
 }
 function heat(p,day){
   if(p===null||p===undefined)return '#5B686A';
@@ -924,7 +917,7 @@ function barsHTML(list,tot,cur){
 function coreHTML(list,total,cur,sts){
   if(S.chart==='tree'&&sts)return treeHTML(sts);
   if(S.chart==='pnl'&&sts)return pnlBarsHTML(sts);
-  if(S.chart==='top'&&sts)return topHTML(sts);
+  if(S.chart==='none')return '';
   if(S.chart==='donut')return donutHTML(list,total||1,cur);
   if(S.chart==='bars')return barsHTML(list,total||1,cur);
   var tot=total||1,min=8,fixed=0,free=0;
@@ -1220,7 +1213,7 @@ function viewMe(){
   h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total. Tap the pencil for currencies and rates.</small></span></div>'+curSwitch()+'</div>';
   h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
   h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds charts, 24h changes, filters and accounts')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
-  if(!simple())h+='<div class="card"><div class="srow col"><span><b>Chart</b><small>Shown on the Assets pages</small></span><span class="seg grid" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss'],['top','Top assets']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
+  if(!simple())h+='<div class="card"><div class="srow col"><span><b>Chart</b><small>Shown on the Assets pages</small></span><span class="seg grid" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss'],['none','None']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
   if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
 }
@@ -1289,25 +1282,47 @@ function moversHTML(o){
   }
   return '<div class="sech"><h2>Biggest movers</h2><small>past 24 hours</small></div><div class="mvs">'+col('Up',up,'up')+col('Down',dn,'dn')+'</div>';
 }
-/* facts worth a look, two at most; no advice */
+/* facts worth a look, three at most, the ones that change often first; no advice */
+function andList(l){return l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1]}
+function crossed(sts,up){
+  return consolidate(sts).filter(function(r){
+    var c=chgPct(r.sym);if(c===null||c<=-100||!(r.ck>0)||r.cls==='cash'||r.cls==='other')return false;
+    var was=r.vk/(1+c/100);return up?was<r.ck&&r.vk>r.ck:was>r.ck&&r.vk<r.ck;
+  }).map(function(r){return r.sym}).slice(0,3);
+}
+function weekNote(sts){
+  var today=keyTime(dayKey()),l=[];
+  sts.forEach(function(st){
+    var map=(S.psnaps||{})[st.p.id]||{},b=null,now=conv(st.total,st.cur,'USD');if(now===null)return;
+    Object.keys(map).forEach(function(k){var n=Math.round((today-keyTime(k))/864e5);if(n>=6&&n<=8&&(!b||Math.abs(n-7)<Math.abs(b.n-7)))b={n:n,v:map[k]}});
+    if(b&&b.v>0)l.push({nm:st.p.name,c:(now-b.v)/b.v*100});
+  });
+  if(!l.length)return '';
+  l.sort(function(a,b){return Math.abs(b.c)-Math.abs(a.c)});
+  return 'Value compared with a week ago: '+l.slice(0,4).map(function(x){return x.nm+' '+(x.c>=0?'+':'−')+Math.abs(x.c).toFixed(1)+'%'}).join(', ')+'.';
+}
 function notesHTML(sts,tot){
-  var out=[],best=null,noc=[];
+  var out=[],big=[],noc=[];
   sts.forEach(function(st){
     if(!(st.total>0))return;
     var l=consolidate([st],true),sum=l.reduce(function(a,r){return a+r.v},0);
-    if(l.length>=3&&sum>0&&l[0].cls!=='cash'&&(!best||l[0].v/sum>best.s))best={s:l[0].v/sum,r:l[0],st:st};
+    if(l.length>=3&&sum>0&&l[0].cls!=='cash'&&l[0].v/sum>=.3)big.push({s:l[0].v/sum,t:[st.p.id,l[0].sym+' is '+Math.round(l[0].v/sum*100)+'% of '+st.p.name+'.']});
     l.forEach(function(r){if(!(r.ck>0)&&r.cls!=='cash'&&noc.indexOf(r.sym)<0)noc.push(r.sym)});
   });
+  big.sort(function(a,b){return b.s-a.s});
   var hs=series(S.snaps,365,0);
-  if(hs.length>=14&&tot>0){
+  if(hs.length>=13&&tot>0){
     var mx=Math.max.apply(null,hs.map(function(p){return p.v})),mn=Math.min.apply(null,hs.map(function(p){return p.v}));
     if(tot>mx)out.push(['','Your total is the highest Strata has saved since '+dayShort(hs[0].t,true)+'.']);
     else if(tot<mn)out.push(['','Your total is the lowest Strata has saved since '+dayShort(hs[0].t,true)+'.']);
   }
-  if(best&&best.s>=.3)out.push([best.st.p.id,best.r.sym+' is '+Math.round(best.s*100)+'% of '+best.st.p.name+'.']);
-  if(noc.length)out.push(['',noc.slice(0,3).join(', ')+(noc.length>3?' and '+(noc.length-3)+' more':'')+(noc.length>1?' have':' has')+' no buy price saved, so '+(noc.length>1?'their':'its')+' gain or loss is not counted.']);
+  [true,false].forEach(function(up){var l=crossed(sts,up);if(l.length)out.push(['',andList(l)+' moved '+(up?'above':'below')+' your average buy price in the past 24 hours.'])});
+  var w=weekNote(sts);if(w)out.push(['',w]);
+  if(big[0])out.push(big[0].t);
+  if(noc.length)out.push(['',(noc.length>3?noc.slice(0,3).join(', ')+' and '+(noc.length-3)+' more':andList(noc))+(noc.length>1?' have':' has')+' no buy price saved, so '+(noc.length>1?'their':'its')+' gain or loss is not counted.']);
+  big.slice(1).forEach(function(b){out.push(b.t)});
   if(!out.length)return '';
-  return '<div class="sech"><h2>Good to know</h2></div><ul class="gtk">'+out.slice(0,2).map(function(x){return '<li>'+(x[0]?'<a href="#'+esc(x[0])+'" data-view="'+esc(x[0])+'">'+esc(x[1])+'</a>':esc(x[1]))+'</li>'}).join('')+'</ul>';
+  return '<div class="sech"><h2>Good to know</h2></div><ul class="gtk">'+out.slice(0,3).map(function(x){return '<li>'+(x[0]?'<a href="#'+esc(x[0])+'" data-view="'+esc(x[0])+'">'+esc(x[1])+'</a>':esc(x[1]))+'</li>'}).join('')+'</ul>';
 }
 function sparkHTML(st){
   var l=series((S.psnaps||{})[st.p.id],30,conv(st.total,st.cur,S.disp)||0);if(l.length<2)return '';
