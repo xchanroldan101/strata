@@ -266,7 +266,20 @@ select.in{appearance:auto}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .err:empty{display:none}
 .err{min-height:20px;color:var(--dn);font-size:13px;margin:4px 0 8px}
-.hist svg{display:block;width:100%;height:84px}
+.day{margin-top:6px;font-size:14px;font-variant-numeric:proportional-nums lining-nums}.day b{font-weight:700}.day span{color:var(--mute);font-size:13px}
+.vl{margin-top:16px}.vlh{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px}
+.vlh>span:first-child{display:block}.vlh b{display:block;font-weight:700;font-size:14px;font-variant-numeric:proportional-nums lining-nums}.vlh .ink{color:var(--ink)}.vlh small{display:block;color:var(--mute);font-size:12px}
+.vl.up #vl-t,.vl.up .vlc,.spk.up{color:var(--up)}.vl.dn #vl-t,.vl.dn .vlc,.spk.dn{color:var(--dn)}
+.vrs button{padding:0 11px;min-height:34px;font:500 12px/1 var(--mono)}.vrs button[aria-pressed="false"]{color:var(--mute)}
+.vlc{position:relative;height:132px;margin-top:10px;touch-action:pan-y;cursor:crosshair}.vlc svg,.spk svg{display:block;width:100%;height:100%;overflow:visible}
+.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.ar{fill:currentColor;opacity:.12;stroke:none}
+.vlc .dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px var(--surface);pointer-events:none}.vlc .cur{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);pointer-events:none}.vlc .cur[hidden]{display:none}
+.vlx{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:var(--mute);font-size:11.5px;font-variant-numeric:proportional-nums lining-nums}.vle{margin:6px 0 0;color:var(--mute);font-size:13px}
+.spk{display:flex;align-items:center;gap:12px;margin-top:10px}.spk svg{flex:1;height:30px;min-width:0}.spk span{flex:none;text-align:right;font-weight:600;font-size:12.5px;font-variant-numeric:proportional-nums lining-nums}.spk small{display:block;color:var(--mute);font-weight:500;font-size:11px}
+.mvs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}.mvc{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px 6px 6px;min-width:0}.mvc h3{margin:0 8px 4px;font-size:12.5px;font-weight:700;color:var(--mute)}.mvc p{margin:8px;font-size:13px}
+.mvr{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:5px 8px;border:0;border-radius:10px;background:none;color:inherit;text-align:left}.mvr:active{background:var(--raise)}.mvr .ico{width:26px;height:26px;font-size:8px}.mvr .ico b{font-size:7.5px}.mvr>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}.mvr>span:last-child{flex:none;font-weight:600;font-size:12.5px;font-variant-numeric:proportional-nums lining-nums}
+.list+.sech{margin-top:22px}
+.gtk{list-style:none;margin:0;padding:4px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);font-size:13.5px}.gtk li{padding:11px 0}.gtk li+li{border-top:1px solid var(--line)}.gtk a{color:inherit}
 .ro{font-size:15px;padding:2px 0 4px}
 .note{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line);font-size:13px}
 .files{margin:12px 0;padding:0;list-style:none;display:grid;gap:6px;font:500 12.5px var(--mono);color:var(--mute)}
@@ -362,6 +375,7 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
   .cols{grid-template-columns:392px minmax(0,1fr);gap:28px;align-items:start}
   .side{position:sticky;top:16px}
 }
+@media (max-width:359px){.mvr .ico{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -418,12 +432,12 @@ function curName(c){try{return new Intl.DisplayNames(undefined,{type:'currency'}
 var LS='strata-v1';
 var OFFLINE=!!window.STRATA_STANDALONE;
 var AUTO_MS=+window.STRATA_AUTO_MS||30000,autoT=null;
-var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
+var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',vr:'30',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
   sample:null,imgs:null,psample:null,pricing:null,pmsg:'',col:null,unsub:null,fk:null};
 var sheet=null,opener=null,toastT=null,undo=null;
 
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
-function lsSet(){try{localStorage.setItem(LS,JSON.stringify({snaps:S.snaps,docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme,chart:S.chart,chg:S.chg,chgAt:S.chgAt}))}catch(e){}}
+function lsSet(){try{localStorage.setItem(LS,JSON.stringify({snaps:S.snaps,psnaps:S.psnaps,vr:S.vr,docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme,chart:S.chart,chg:S.chg,chgAt:S.chgAt}))}catch(e){}}
 
 /* ---------- formatting ---------- */
 var nfc={},dgc={};
@@ -825,7 +839,7 @@ function dropDoc(id){
 }
 function savePrefs(){
   lsSet();
-  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,snaps:S.snaps||{},group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',chart:CHARTS.indexOf(S.chart)>=0?S.chart:'stack',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
+  if(S.mode==='cloud'&&S.col)return S.col.doc('prefs').set({disp:S.disp||'USD',fx:S.fx,auto:autoOn(),av:2,snaps:S.snaps||{},psnaps:S.psnaps||{},group:S.group!==false,ui:S.ui==='simple'?'simple':'adv',chart:CHARTS.indexOf(S.chart)>=0?S.chart:'stack',theme:S.theme==='light'||S.theme==='dark'?S.theme:'auto'}).catch(onWriteErr);
   return Promise.resolve();
 }
 function savePrices(rec,quiet){
@@ -957,10 +971,14 @@ function chip(c,arrow,text){return '<span class="chip '+c+'">'+(arrow?arrow+' ':
 function hperSeg(){
   return '<span class="seg" role="group" aria-label="P&amp;L period">'+[['all','All time'],['24h','24h']].map(function(o){return '<button type="button" data-act="hper" data-to="'+o[0]+'" aria-pressed="'+(S.hper===o[0]?'true':'false')+'">'+o[1]+'</button>'}).join('')+'</span>';
 }
-function dayChips(sts){
+function daySum(sts){
   var rows=consolidate(sts,false).filter(function(r){return r.cls!=='cash'&&r.cls!=='other'&&r.v>0});
   var sum=0,prior=0,n=0;
-  rows.forEach(function(r){var c=chgPct(r.sym);if(c===null||c<=-100)return;var q=r.v/(1+c/100);sum+=r.v-q;prior+=q;n++});
+  rows.forEach(function(r){var c=chgPct(r.sym);if(c===null||c<=-100)return;var q=r.v/(1+c/100);sum+=r.v-q;prior+=q;n++;r.c=c});
+  return {rows:rows,sum:sum,prior:prior,n:n};
+}
+function dayChips(sts){
+  var o=daySum(sts),rows=o.rows,sum=o.sum,prior=o.prior,n=o.n;
   if(!n)return chip('','',S.chgBusy?'24h loading…':'24h not available yet');
   var u=sum>=0,out=chip(u?'up':'dn',u?'▲':'▼','24h '+signed(sum,S.disp)+' ('+pct(prior>0?sum/prior*100:0)+')');
   if(n<rows.length)out+=chip('','',n+' of '+rows.length+' holdings');
@@ -1039,9 +1057,9 @@ function holdList(rows,tot){
   }).join('')+'</div>';
 }
 
-function chgPct(sym){var c=S.chg&&S.chg[sym];return c&&fin(c.p)?c.p:null}
+function chgPct(sym){var c=S.chg&&S.chg[sym];return c&&fin(c.p)&&!(Date.now()-c.at>864e5)?c.p:null}
 function refreshChg(force){
-  if(simple()||S.chgBusy||isDemo())return;
+  if(S.chgBusy||isDemo())return;
   if(!force&&S.chgAt&&Date.now()-S.chgAt<18e4)return;
   var items=[],seen={};
   plist().forEach(function(d){(d.holdings||[]).forEach(function(h){
@@ -1077,10 +1095,10 @@ function refreshChg(force){
     S.chgBusy=false;
     var n=Object.keys(out).length;
     if(n){S.chg=S.chg||{};Object.keys(out).forEach(function(s){S.chg[s]={p:out[s],at:Date.now()}});lsSet()}
-    if(S.tab==='assets'||S.view!=='all'||S.hper==='24h')render();
+    if(S.tab!=='me'||S.view!=='all')render();
   };
   Promise.all(jobs.map(function(j){return j.then(function(){},function(){})})).then(done,done);
-  if(S.tab==='assets'||S.view!=='all'||S.hper==='24h')render();
+  if(S.tab!=='me'||S.view!=='all')render();
 }
 function moveRows(rows){
   var per=S.hper;
@@ -1202,25 +1220,117 @@ function viewMe(){
   h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total. Tap the pencil for currencies and rates.</small></span></div>'+curSwitch()+'</div>';
   h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
   h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds charts, 24h changes, filters and accounts')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
-  if(!simple())h+='<div class="card"><div class="srow col"><span><b>Chart</b><small>How your portfolio is drawn</small></span><span class="seg grid" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss'],['top','Top assets']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
+  if(!simple())h+='<div class="card"><div class="srow col"><span><b>Chart</b><small>Shown on the Assets pages</small></span><span class="seg grid" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss'],['top','Top assets']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
   if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
 }
+var VRS={'7':'7 days','30':'30 days','365':'12 months'};
+function keyTime(k){var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2]).getTime()}
+function dayShort(t,yr){return new Date(t).toLocaleDateString(undefined,yr?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'})}
+/* saved days inside the range, plus the value right now; one day before the range starts the line at its edge */
+function series(map,days,nowV){
+  var today=dayKey(),t0=keyTime(today),from=t0-days*864e5-36e5,l=[];
+  Object.keys(map||{}).sort().forEach(function(k){if(k>=today)return;var t=keyTime(k),v=conv(map[k],'USD',S.disp);if(t>=from&&v!==null)l.push({t:t,v:v})});
+  if(nowV>0)l.push({t:t0,v:nowV});
+  return l;
+}
+function linePts(l,pad){
+  var mn=Infinity,mx=-Infinity;l.forEach(function(p){mn=Math.min(mn,p.v);mx=Math.max(mx,p.v)});
+  var a=l[0].t,w=l[l.length-1].t-a||1,sp=mx-mn;
+  return {mn:mn,mx:mx,p:l.map(function(p){return [(p.t-a)/w*100,sp>0?100-pad-(p.v-mn)/sp*(100-2*pad):50]})};
+}
+function pathOf(p){return 'M'+p.map(function(x){return x[0].toFixed(2)+' '+x[1].toFixed(2)}).join('L')}
+var VL=null;
+function valueLine(tot){
+  var seg='<span class="seg vrs" role="group" aria-label="Chart range">'+[['7','7D'],['30','30D'],['365','1Y']].map(function(o){return '<button type="button" data-act="vr" data-to="'+o[0]+'" aria-pressed="'+(S.vr===o[0]?'true':'false')+'">'+o[1]+'</button>'}).join('')+'</span>';
+  var l=series(S.snaps,+S.vr,tot);VL=null;
+  if(l.length<2){
+    var any=Object.keys(S.snaps||{}).some(function(k){return k<dayKey()});
+    return '<div class="vl"><div class="vlh"><span class="mut">'+(any?'No saved days in this range':'Your value line')+'</span>'+(any?seg:'')+'</div><p class="vle">'+(any?'Pick a longer range.':'It starts today. Strata saves your total each day you open it, and the line grows from there.')+'</p></div>';
+  }
+  var g=linePts(l,8),a=l[0],z=l[l.length-1],d=z.v-a.v,u=d>=0,full=z.t-a.t>=(+S.vr-1)*864e5*.97,yr=+S.vr>300,e=g.p[g.p.length-1],path=pathOf(g.p);
+  VL={l:l,p:g.p};
+  return '<div class="vl '+(u?'up':'dn')+'"><div class="vlh"><span id="vl-t"><b>'+(u?'▲':'▼')+' '+signed(d,S.disp,true)+' ('+pct(a.v>0?d/a.v*100:0)+')</b><small>'+(full?'Past '+VRS[S.vr]:'Since '+esc(dayShort(a.t,yr)))+', deposits included</small></span>'+seg+'</div>'
+   +'<div class="vlc" id="vl-c" role="img" aria-label="Total value from '+esc(dayShort(a.t,yr))+' to today. Lowest '+esc(money(g.mn,S.disp,true))+', highest '+esc(money(g.mx,S.disp,true))+'">'
+   +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="'+path+'L100 100L0 100Z"/><path class="ln" d="'+path+'"/></svg>'
+   +'<i class="dot" style="left:'+e[0]+'%;top:'+e[1].toFixed(2)+'%"></i><i class="cur" hidden></i></div>'
+   +'<div class="vlx"><span>'+esc(dayShort(a.t,yr))+'</span><span>Low '+money(g.mn,S.disp,true)+' · High '+money(g.mx,S.disp,true)+'</span><span>Today</span></div></div>';
+}
+function setupLine(){
+  var keep=null;
+  function at(e){
+    var c=e.target.closest&&e.target.closest('#vl-c');if(!c||!VL)return;
+    var r=c.getBoundingClientRect(),x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),b=0;
+    VL.p.forEach(function(p,i){if(Math.abs(p[0]-x)<Math.abs(VL.p[b][0]-x))b=i});
+    var t=$('#vl-t'),k=$('.cur',c),d=$('.dot',c);if(!t)return;
+    if(keep===null){keep=t.innerHTML;t.style.minHeight=t.offsetHeight+'px'}
+    t.innerHTML='<b class="ink">'+money(VL.l[b].v,S.disp)+'</b><small>'+esc(b===VL.l.length-1?'Now':dayShort(VL.l[b].t,true))+'</small>';
+    k.hidden=false;k.style.left=VL.p[b][0]+'%';d.style.left=VL.p[b][0]+'%';d.style.top=VL.p[b][1]+'%';
+  }
+  function off(){
+    if(keep===null)return;var t=$('#vl-t'),c=$('#vl-c');if(t&&c&&VL){t.innerHTML=keep;$('.cur',c).hidden=true;var z=VL.p[VL.p.length-1];$('.dot',c).style.left=z[0]+'%';$('.dot',c).style.top=z[1]+'%'}
+    keep=null;
+  }
+  var v=$('#view');v.addEventListener('pointerdown',at);v.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||keep!==null)at(e)});
+  ['pointerup','pointercancel','pointerleave'].forEach(function(n){v.addEventListener(n,off)});
+  v.addEventListener('pointerout',function(e){if(e.pointerType==='mouse'&&e.target.closest&&e.target.closest('#vl-c')&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#vl-c')))off()});
+}
+function dayLine(o){
+  if(!o.n)return S.chgBusy?'<div class="day mut">Checking the past 24 hours…</div>':'';
+  var u=o.sum>=0;
+  return '<div class="day '+(u?'up':'dn')+'"><b>'+(u?'▲':'▼')+' '+signed(o.sum,S.disp)+' ('+pct(o.prior>0?o.sum/o.prior*100:0)+')</b> <span>past 24 hours'+(o.n<o.rows.length?', '+o.n+' of '+o.rows.length+' assets':'')+'</span></div>';
+}
+function moversHTML(o){
+  var l=o.rows.filter(function(r){return fin(r.c)&&Math.abs(r.c)>=0.005}).sort(function(a,b){return b.c-a.c}),up=l.filter(function(r){return r.c>0}).slice(0,3),dn=l.filter(function(r){return r.c<0}).reverse().slice(0,3);
+  if(!l.length)return '';
+  function col(t,x,c){
+    return '<div class="mvc"><h3>'+t+'</h3>'+(x.length?x.map(function(r){
+      return '<button type="button" class="mvr" data-act="asset" data-sym="'+esc(r.sym)+'">'+icoHTML(r)+'<b>'+esc(r.sym)+'</b><span class="'+c+'">'+(r.c>=0?'+':'−')+Math.abs(r.c).toFixed(Math.abs(r.c)<.1?2:1)+'%</span></button>'}).join(''):'<p class="mut">None right now</p>')+'</div>';
+  }
+  return '<div class="sech"><h2>Biggest movers</h2><small>past 24 hours</small></div><div class="mvs">'+col('Up',up,'up')+col('Down',dn,'dn')+'</div>';
+}
+/* facts worth a look, two at most; no advice */
+function notesHTML(sts,tot){
+  var out=[],best=null,noc=[];
+  sts.forEach(function(st){
+    if(!(st.total>0))return;
+    var l=consolidate([st],true),sum=l.reduce(function(a,r){return a+r.v},0);
+    if(l.length>=3&&sum>0&&l[0].cls!=='cash'&&(!best||l[0].v/sum>best.s))best={s:l[0].v/sum,r:l[0],st:st};
+    l.forEach(function(r){if(!(r.ck>0)&&r.cls!=='cash'&&noc.indexOf(r.sym)<0)noc.push(r.sym)});
+  });
+  var hs=series(S.snaps,365,0);
+  if(hs.length>=14&&tot>0){
+    var mx=Math.max.apply(null,hs.map(function(p){return p.v})),mn=Math.min.apply(null,hs.map(function(p){return p.v}));
+    if(tot>mx)out.push(['','Your total is the highest Strata has saved since '+dayShort(hs[0].t,true)+'.']);
+    else if(tot<mn)out.push(['','Your total is the lowest Strata has saved since '+dayShort(hs[0].t,true)+'.']);
+  }
+  if(best&&best.s>=.3)out.push([best.st.p.id,best.r.sym+' is '+Math.round(best.s*100)+'% of '+best.st.p.name+'.']);
+  if(noc.length)out.push(['',noc.slice(0,3).join(', ')+(noc.length>3?' and '+(noc.length-3)+' more':'')+(noc.length>1?' have':' has')+' no buy price saved, so '+(noc.length>1?'their':'its')+' gain or loss is not counted.']);
+  if(!out.length)return '';
+  return '<div class="sech"><h2>Good to know</h2></div><ul class="gtk">'+out.slice(0,2).map(function(x){return '<li>'+(x[0]?'<a href="#'+esc(x[0])+'" data-view="'+esc(x[0])+'">'+esc(x[1])+'</a>':esc(x[1]))+'</li>'}).join('')+'</ul>';
+}
+function sparkHTML(st){
+  var l=series((S.psnaps||{})[st.p.id],30,conv(st.total,st.cur,S.disp)||0);if(l.length<2)return '';
+  var g=linePts(l,10),d=l[l.length-1].v-l[0].v,u=d>=0,n=Math.round((l[l.length-1].t-l[0].t)/864e5),path=pathOf(g.p);
+  return '<div class="spk '+(u?'up':'dn')+'"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="'+path+'L100 100L0 100Z"/><path class="ln" d="'+path+'"/></svg><span>'+pct(l[0].v>0?d/l[0].v*100:0)+'<small>'+(n===1?'1 day':n+' days')+'</small></span></div>';
+}
+var homeChgAt=0;
 function viewHome(){
   var sts=docs().map(pstats),demo=isDemo();
   if(!S.ready&&!sts.length)return loading();
-  var ag=aggregate(sts),tot=ag.total,cl=classList(ag.classes,ag.pm);
-  if(!demo&&!ag.missing.length)recSnap(tot);
+  var ag=aggregate(sts),tot=ag.total,o=demo?{n:0,rows:[]}:daySum(sts);
+  if(!demo&&!ag.missing.length)recSnap(tot,sts);
+  if(!demo&&(OFFLINE||S.mcp)&&!window.STRATA_NOCHG&&Date.now()-homeChgAt>18e4){homeChgAt=Date.now();setTimeout(function(){refreshChg()},0)}
   var h='<div class="cols"><section class="side"><div class="hero"><div class="lbl">Total value'+(demo?' <span class="tag">Sample</span>':'')+'</div>'
    +'<div class="big">'+money(tot,S.disp)+'</div>'
-   +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(assetN(sts),'asset')+'</div>'
+   +dayLine(o)
    +curSwitch()
-   +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)},sts)
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
-   +(cl.length&&!simple()?coreHTML(cl,tot,S.disp,sts):'')
+   +(demo||ag.missing.length?'':valueLine(tot))
+   +'<div class="chips">'+pnlChipsBase(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)}).replace('P&amp;L ','All-time P&amp;L ')+realChip(sts.map(function(x){return x.p}))+'</div>'
    +priceBar()+'</div></section>';
-  h+='<section class="main">'+(demo?demoBanner():'');
-  h+='<div class="sech"><h2>Overview</h2><small>'+plural(sts.length,'portfolio')+'</small></div><div class="list">'
+  h+='<section class="main">'+(demo?demoBanner():'')+(simple()||demo?'':moversHTML(o));
+  h+='<div class="sech"><h2>Portfolios</h2><small>'+plural(sts.length,'portfolio')+' · '+plural(assetN(sts),'asset')+'</small></div><div class="list">'
    +sts.map(function(st){
      var cv=conv(st.total,st.cur,S.disp),t=cv===null?st.total:cv,share=(cv!==null&&tot>0)?cv/tot*100:null;
      var cm={};st.hs.forEach(function(x){var v=conv(+x.value||0,st.cur,S.disp);cm[x.cls]=(cm[x.cls]||0)+(v===null?+x.value||0:v)});
@@ -1228,9 +1338,9 @@ function viewHome(){
      if(st.pnl!==null&&st.pnlPct!==null){var u=st.pnl>=0;var pa=simple()?null:(cv===null?st.pnl:conv(st.pnl,st.cur,S.disp));pn='<span class="'+(u?'up':'dn')+'">'+(u?'▲':'▼')+' '+(pa!==null&&pa!==undefined?signed(pa,cc,true)+' ('+pct(st.pnlPct)+')':pct(st.pnlPct))+'</span>'}
      return '<a class="prow" href="#'+esc(st.p.id)+'" data-view="'+esc(st.p.id)+'"><div class="r1"><span class="sym"><b>'+esc(st.p.name)+'</b></span><span class="val">'+m(st.total,st.cur)+'</span></div>'
       +'<div class="r2"><span>'+plural(assetN([st]),'asset')+(simple()?'':(share!==null?' · '+share.toFixed(0)+'% of total':'')+(st.cur!==S.disp?' · '+esc(st.cur):''))+'</span>'+pn+'</div>'
-      +(simple()?'':miniBar(classList(cm),t))+'</a>';
+      +(simple()?'':((demo?'':sparkHTML(st))||miniBar(classList(cm),t)))+'</a>';
    }).join('')+'</div>';
-  if(!simple()&&!demo)h+=histHTML();
+  if(!simple()&&!demo)h+=notesHTML(sts,tot);
   return h+'</section></div>';
 }
 function acctSummary(st){
@@ -2448,7 +2558,7 @@ function autoTick(){
   if(!S.pricing)autoSchedule(AUTO_MS);
 }
 function afterRefresh(ok,auto){
-  if(ok===true){S.lastRefreshAt=Date.now();S.autoFails=0;S.autoStop=false;if((S.view==='all'&&S.tab==='assets')||S.hper==='24h'){try{refreshChg(!auto)}catch(e){}}}
+  if(ok===true){S.lastRefreshAt=Date.now();S.autoFails=0;S.autoStop=false;if(S.tab==='assets'||S.hper==='24h'||(S.tab!=='me'&&!window.STRATA_NOCHG)){try{refreshChg(!auto)}catch(e){}}}
   else if(ok===false&&auto){
     S.autoFails=(S.autoFails||0)+1;
     if(S.autoFails>=3){S.autoStop=true;S.pmsg='Auto-refresh paused after 3 failed tries. Tap Refresh prices to try again.'}
@@ -2568,7 +2678,7 @@ function refreshPrices(opts){
 function exportBackup(){
   var ps={};plist().forEach(function(d){var c=Object.assign({},d);delete c.id;ps[d.id]=c});
   if(isDemo()||!Object.keys(ps).length){toast('Nothing to export yet');return}
-  var blob=new Blob([JSON.stringify({app:'strata',version:1,exportedAt:new Date().toISOString(),disp:S.disp,fx:S.fx,snaps:S.snaps||{},portfolios:ps},null,2)],{type:'application/json'});
+  var blob=new Blob([JSON.stringify({app:'strata',version:1,exportedAt:new Date().toISOString(),disp:S.disp,fx:S.fx,snaps:S.snaps||{},psnaps:S.psnaps||{},portfolios:ps},null,2)],{type:'application/json'});
   var url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='strata-backup.json';document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){try{URL.revokeObjectURL(url)}catch(e){}},4000);
@@ -2664,7 +2774,7 @@ function importBackup(text){
     if(!/^p_[A-Za-z0-9_-]{1,40}$/.test(id)||!v||typeof v!=='object'||!Array.isArray(v.holdings)||v.holdings.length>500||!/^[A-Z]{3}$/.test(String(v.currency)))return;
     S.docs[id]=Object.assign({},v,{id:id,name:String(v.name||'Portfolio').slice(0,60)});n++;
   });
-  mergeSnaps(j.snaps);
+  mergeSnaps(j.snaps);mergePsnaps(j.psnaps);
   if(j.fx&&typeof j.fx==='object')applyPrefs({fx:Object.assign({},S.fx,j.fx),disp:j.disp});
   ensureDisp();lsSet();render();
   toast(n?'Imported '+plural(n,'portfolio'):'No portfolios found in that file');
@@ -2863,6 +2973,7 @@ document.addEventListener('click',function(e){
   else if(a==='ui'){var to=t.dataset.to;S.ui=(to==='simple'||to==='adv')?to:(simple()?'adv':'simple');savePrefs();render()}
   else if(a==='tab'){var tb=t.dataset.tab;if(tb==='home'||tb==='assets'||tb==='me'){S.tab=tb;S.view='all';S.cls=null;if(tb==='assets')setTimeout(function(){refreshChg()},0);try{history.replaceState(null,'','#all')}catch(x){}render();try{window.scrollTo(0,0)}catch(x){}}}
   else if(a==='plus')openSheet({kind:'plus'});
+  else if(a==='vr'){if(VRS[t.dataset.to]){S.vr=t.dataset.to;lsSet();render()}}
   else if(a==='mv'){var mvt=t.dataset.to;if(mvt==='all'||mvt==='gain'||mvt==='loss'){S.mv=mvt;render();if(S.hper==='24h')refreshChg()}}
   else if(a==='hper'){var ht=t.dataset.to;if(ht==='24h'||ht==='all'){S.hper=ht;render();if(ht==='24h')refreshChg()}}
   else if(a==='cls-all'){S.cls=null;render()}
@@ -2977,28 +3088,35 @@ function mergeSnaps(o){
 }
 function dayKey(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 var snapSaveAt=0;
-function recSnap(totalDisp){
+var PSMAX=120;
+function mergePsnaps(o){
+  if(!o||typeof o!=='object')return;S.psnaps=S.psnaps||{};
+  Object.keys(o).slice(0,60).forEach(function(id){
+    if(!/^p_[A-Za-z0-9_-]{1,40}$/.test(id)||!o[id]||typeof o[id]!=='object')return;
+    var t=S.psnaps[id]||(S.psnaps[id]={});
+    Object.keys(o[id]).forEach(function(k){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&fin(+o[id][k])&&+o[id][k]>0&&!(k in t))t[k]=+o[id][k]});
+  });
+}
+function recPf(sts){
+  S.psnaps=S.psnaps||{};var k=dayKey(),fresh=false;
+  sts.forEach(function(st){
+    var id=st.p.id,usd=conv(st.total,st.cur,'USD');if(!id||usd===null||!(usd>0))return;
+    var t=S.psnaps[id]||(S.psnaps[id]={});if(!(k in t))fresh=true;t[k]=Math.round(usd*100)/100;
+    var ks=Object.keys(t).sort();ks.slice(0,Math.max(0,ks.length-PSMAX)).forEach(function(x){delete t[x]});
+  });
+  Object.keys(S.psnaps).forEach(function(id){if(!S.docs[id])delete S.psnaps[id]});
+  return fresh;
+}
+function recSnap(totalDisp,sts){
   if(!S.ready||isDemo()||!(totalDisp>0))return;
   var usd=conv(totalDisp,S.disp,'USD');if(usd===null||!(usd>0))return;
   S.snaps=S.snaps||{};var k=dayKey(),old=S.snaps[k];
   usd=Math.round(usd*100)/100;
-  if(old&&Math.abs(old-usd)/old<0.0005)return;
+  var fresh=recPf(sts||[]);
+  if(!fresh&&old&&Math.abs(old-usd)/old<0.0005)return;
   S.snaps[k]=usd;
   var ks=Object.keys(S.snaps).sort();if(ks.length>400)ks.slice(0,ks.length-400).forEach(function(x){delete S.snaps[x]});
-  if(!old||Date.now()-snapSaveAt>600000){snapSaveAt=Date.now();savePrefs()}else lsSet();
-}
-function histHTML(){
-  var ks=Object.keys(S.snaps||{}).sort().slice(-30);
-  var head='<div class="sech" style="margin-top:22px"><h2>History</h2><small>'+(ks.length>1?'days you opened Strata':'')+'</small></div>';
-  if(ks.length<2)return head+'<div class="card"><p class="sub" style="margin:0">History starts today. Open Strata on other days and a line will build here.</p></div>';
-  var vals=ks.map(function(k){return conv(S.snaps[k],'USD',S.disp)});
-  if(vals.some(function(v){return v===null}))return '';
-  var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),W=300,H=84,pad=6,sp=mx-mn||1;
-  var pts=vals.map(function(v,i){return (pad+i*(W-2*pad)/(vals.length-1)).toFixed(1)+','+(H-pad-(v-mn)/sp*(H-2*pad)).toFixed(1)});
-  var last=pts[pts.length-1].split(','),first=vals[0],end=vals[vals.length-1],up=end>=first;
-  var d0=ks[0].split('-'),from=new Date(+d0[0],+d0[1]-1,+d0[2]).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-  return head+'<div class="card hist"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Total value over the days you opened Strata" preserveAspectRatio="none"><polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="3.5" fill="var(--accent)"/></svg>'
-   +'<p class="sub" style="margin:8px 0 0">Since '+esc(from)+': <span class="'+(up?'up':'dn')+'">'+(up?'▲':'▼')+' '+pct(first>0?(end-first)/first*100:0)+'</span> ('+signed(end-first,S.disp)+'). It also moves when you add holdings, remove them or record a sale.</p></div>';
+  if(!old||fresh||Date.now()-snapSaveAt>600000){snapSaveAt=Date.now();savePrefs()}else lsSet();
 }
 function applyPrefs(p){
   if(!p)return;
@@ -3006,7 +3124,7 @@ function applyPrefs(p){
   if(typeof p.disp==='string'&&/^[A-Z]{3}$/.test(p.disp))S.disp=p.disp;
   if(typeof p.auto==='boolean'&&(OFFLINE||p.av===2))S.auto=p.auto;
   if(typeof p.group==='boolean')S.group=p.group;
-  mergeSnaps(p.snaps);
+  mergeSnaps(p.snaps);mergePsnaps(p.psnaps);
   if(p.ui==='simple'||p.ui==='adv')S.ui=p.ui;
   if(p.theme==='light'||p.theme==='dark'||p.theme==='auto')S.theme=p.theme;
   if(CHARTS.indexOf(p.chart)>=0)S.chart=p.chart;
@@ -3066,7 +3184,7 @@ function connect(){
   }).catch(function(){});
 }
 function start(){
-  setupSwipe();
+  setupSwipe();setupLine();
   var cache=lsGet();
   if(!cache&&OFFLINE&&!window.STRATA_SEED)S.ui='simple';
   if(!cache&&OFFLINE&&window.STRATA_SEED&&typeof window.STRATA_SEED==='object'){cache=window.STRATA_SEED;try{localStorage.setItem(LS,JSON.stringify(cache))}catch(e){}}
@@ -3076,7 +3194,8 @@ function start(){
     if(typeof cache.auto==='boolean'&&(OFFLINE||cache.av===2))S.auto=cache.auto;
     if(typeof cache.group==='boolean')S.group=cache.group;
     if(cache.ui==='simple'||cache.ui==='adv')S.ui=cache.ui;
-    mergeSnaps(cache.snaps);
+    mergeSnaps(cache.snaps);mergePsnaps(cache.psnaps);
+    if(VRS[cache.vr])S.vr=cache.vr;
     if(cache.chg&&typeof cache.chg==='object'){S.chg=cache.chg;S.chgAt=+cache.chgAt||0}
     if(cache.theme==='light'||cache.theme==='dark'||cache.theme==='auto')S.theme=cache.theme;
     if(cache.chart==='stack'||cache.chart==='donut'||cache.chart==='bars'||CHARTS.indexOf(cache.chart)>=0)S.chart=cache.chart;
