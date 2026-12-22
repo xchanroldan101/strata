@@ -254,9 +254,8 @@ button.row:hover,.prow:hover{background:var(--raise)}
 .txsum{display:grid;gap:3px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--raise);border:1px solid var(--line);font-size:13px}.txsum b{font-size:18px;font-variant-numeric:proportional-nums lining-nums}.txsum small{color:var(--mute);font-size:12.5px}
 .fld>span.hint{font-weight:500}
 .tck{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;font-size:14px}.tck input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent)}.tck small{display:block;color:var(--mute);font-size:12.5px}
-.swn{animation:swn .2s ease-out}.swp{animation:swp .2s ease-out}@keyframes swn{from{transform:translateX(36px);opacity:.4}}@keyframes swp{from{transform:translateX(-36px);opacity:.4}}
+.swg{position:fixed;left:0;right:0;bottom:0;z-index:4;overflow:hidden;background:var(--bg);pointer-events:none;will-change:transform}
 body{overflow-x:clip}
-@media (prefers-reduced-motion:reduce){.swn,.swp{animation:none}}
 .hint{color:var(--mute);font-size:13.5px;margin-bottom:14px}
 .fld{display:grid;gap:6px;margin-bottom:14px}
 .fld>span,.fld>label{font-size:12.5px;font-weight:700;color:var(--mute)}
@@ -2679,37 +2678,79 @@ function setupImport(){
 }
 
 /* ---------- swipe between portfolios on Assets ----------
-   the page follows the finger: swipe left for the next chip, right for the one before */
-function swipeTo(step){
-  if(sheet||S.locked||(S.view==='all'&&S.tab!=='assets'))return false;
-  var l=['all'].concat(docs().map(function(d){return d.id})),i=l.indexOf(S.view)+step;
-  if(i<0||i>=l.length)return false;
-  go(l[i],'assets');
-  var v=$('#view'),c=step>0?'swn':'swp';v.classList.remove('swn','swp');void v.offsetWidth;v.classList.add(c);
-  var n=$('#navs'),b=$('[aria-current="true"]',n);if(b&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;
-  return true;
+   the page follows the finger and the neighbour slides in beside it: drag left for the next chip, right for the one before */
+function swipeList(){return ['all'].concat(docs().map(function(d){return d.id}))}
+/* what another chip's page would show, without going there */
+function pageHTML(id){
+  var o=[S.view,S.tab,S.cls,_pc],h='';
+  S.view=id;S.tab='assets';S.cls=null;_pc={};
+  try{var d=id==='all'?null:getDoc(id);h=(installBanner()||backupBanner())+(d?viewOne(d):viewAssets())}catch(e){h=''}
+  S.view=o[0];S.tab=o[1];S.cls=o[2];_pc=o[3];return h;
 }
 function setupSwipe(){
-  var v=$('#view'),st=null;
+  var v=$('#view'),st=null,busy=false,raf=0;
   function inScroller(e){for(;e&&e!==v;e=e.parentElement)if(e.scrollWidth>e.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(e).overflowX))return true;return false}
+  function ghost(g,step){
+    var id=g.list[g.i+step];if(!id)return null;
+    var r=v.getBoundingClientRect(),top=r.top+scrollY,e=document.createElement('div'),b=document.createElement('div');
+    e.className='swg';e.setAttribute('aria-hidden','true');e.style.top=Math.max(0,r.top)+'px';
+    b.style.cssText='width:'+r.width+'px;margin-left:'+r.left+'px';b.innerHTML=pageHTML(id);
+    e.appendChild(b);e.style.transform='translate3d('+step*g.w+'px,0,0)';document.body.appendChild(e);
+    return {el:e,id:id,step:step,y:Math.min(scrollY,Math.max(0,top))};
+  }
+  function drop(g){[1,-1].forEach(function(k){if(g.gh[k])g.gh[k].el.remove()});v.style.transform=v.style.transition=v.style.willChange=''}
+  function paint(){
+    raf=0;var g=st;if(!g||g.dir!=='x')return;
+    var step=g.dx<0?1:-1;if(g.gh[step]===undefined)g.gh[step]=ghost(g,step);
+    var n=g.gh[step],x=n?Math.max(-g.w,Math.min(g.w,g.dx)):g.dx*.22;
+    g.x=x;v.style.transform='translate3d('+x+'px,0,0)';
+    [1,-1].forEach(function(k){if(g.gh[k])g.gh[k].el.style.transform='translate3d('+(k*g.w+(k===step?x:0))+'px,0,0)'});
+  }
+  function finish(g,go1){
+    st=null;if(raf){cancelAnimationFrame(raf);raf=0}
+    if(g.dir!=='x')return;
+    var step=g.dx<0?1:-1,n=g.gh[step],x=g.x||0,to=go1&&n?-step*g.w:0,left=Math.abs(to-x)/g.w;
+    var ms=matchMedia('(prefers-reduced-motion:reduce)').matches?0:Math.round(120+160*Math.min(1,left*(to?1:3)));
+    var tr='transform '+ms+'ms cubic-bezier(.22,.7,.25,1)';
+    busy=true;v.style.transition=tr;if(n)n.el.style.transition=tr;void v.offsetWidth;
+    v.style.transform='translate3d('+to+'px,0,0)';if(n)n.el.style.transform='translate3d('+(step*g.w+to)+'px,0,0)';
+    setTimeout(function(){
+      busy=false;
+      if(!to){drop(g);return}
+      /* switch underneath, and keep the finished picture on top until the new page has drawn */
+      S.view=n.id;S.cls=null;S.tab='assets';
+      try{if(location.hash!=='#'+n.id)history.replaceState(null,'','#'+n.id)}catch(e){}
+      v.style.transition='none';v.style.transform='';render();
+      try{window.scrollTo(0,n.y)}catch(e){}
+      var nv=$('#navs'),b=$('[aria-current="true"]',nv);
+      if(b&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=b.offsetLeft-(nv.clientWidth-b.offsetWidth)/2;
+      setTimeout(function(){drop(g)},90);
+    },ms+10);
+  }
   v.addEventListener('touchstart',function(e){
-    var t=e.touches[0];st=null;
+    var t=e.touches[0];if(st&&st.dir==='x'){finish(st,false);return}
+    st=null;
     /* leave the screen edges to the phone's own back gesture */
-    if(e.touches.length!==1||t.clientX<24||t.clientX>innerWidth-24||sheet||(S.view==='all'&&S.tab!=='assets')||inScroller(e.target))return;
-    st={x:t.clientX,y:t.clientY,at:Date.now()};
+    if(busy||e.touches.length!==1||t.clientX<24||t.clientX>innerWidth-24||sheet||S.locked||(S.view==='all'&&S.tab!=='assets')||inScroller(e.target))return;
+    var l=swipeList(),i=l.indexOf(S.view);if(i<0||l.length<2)return;
+    st={x0:t.clientX,y0:t.clientY,dx:0,w:document.documentElement.clientWidth,list:l,i:i,gh:{},px:t.clientX,pt:e.timeStamp,vx:0};
   },{passive:true});
   v.addEventListener('touchmove',function(e){
-    if(!st)return;if(e.touches.length!==1){st=null;return}
-    var dx=Math.abs(e.touches[0].clientX-st.x),dy=Math.abs(e.touches[0].clientY-st.y);
-    if(!st.dir&&dx+dy>6)st.dir=dx>dy*1.2?'x':'y';
-    if(st.dir==='y')st=null;                                  /* scrolling the page */
-    else if(st.dir==='x'&&e.cancelable)e.preventDefault();    /* ours, so the browser starts no fling of its own */
+    var g=st;if(!g)return;if(e.touches.length!==1){finish(g,false);return}
+    var t=e.touches[0],dx=t.clientX-g.x0,dy=t.clientY-g.y0,ax=Math.abs(dx),ay=Math.abs(dy);
+    if(!g.dir&&ax+ay>6){g.dir=ax>ay*1.2?'x':'y';if(g.dir==='x'){g.x0=t.clientX;dx=0;v.style.willChange='transform'}}
+    if(g.dir==='y'){st=null;return}                       /* scrolling the page */
+    if(g.dir!=='x')return;
+    if(e.cancelable)e.preventDefault();                   /* ours, so the browser starts no fling of its own */
+    var dt=e.timeStamp-g.pt;if(dt>0){g.vx=.6*(t.clientX-g.px)/dt+.4*g.vx;g.px=t.clientX;g.pt=e.timeStamp}
+    g.dx=dx;if(!raf)raf=requestAnimationFrame(paint);
   },{passive:false});
-  v.addEventListener('touchcancel',function(){st=null});
+  v.addEventListener('touchcancel',function(){if(st)finish(st,false)});
   v.addEventListener('touchend',function(e){
-    if(!st)return;var t=e.changedTouches[0],dx=t.clientX-st.x,dy=t.clientY-st.y,ms=Date.now()-st.at;st=null;
-    if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.8||ms>700)return;
-    swipeTo(dx<0?1:-1);
+    var g=st;if(!g)return;if(g.dir!=='x'){st=null;return}
+    if(raf){cancelAnimationFrame(raf);paint()}
+    var s=g.dx<0?-1:1,vel=e.timeStamp-g.pt>90?0:g.vx*s;    /* a pause before letting go is not a flick */
+    finish(g,vel>-.2&&(Math.abs(g.dx)>g.w*.3||(vel>.3&&Math.abs(g.dx)>20)));
   });
 }
 
