@@ -108,7 +108,8 @@ h1,h2,h3{text-wrap:balance}
 .core-wrap{position:relative;margin-top:18px}
 .tmap{position:relative;width:100%;aspect-ratio:100/62;margin-top:18px;border-radius:12px;overflow:hidden;background:var(--surface)}
 .tm{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;gap:1px;padding:5px 6px;border:0;border-radius:0;box-shadow:inset 0 0 0 1.5px var(--bg);background:var(--k);color:#fff;text-align:left;font:inherit;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.35);transition:opacity .15s}
-.tm b{font:700 11.5px/1.1 var(--sans)}.tm span{font:500 10.5px/1.1 var(--mono);opacity:.9}.tm.dim{opacity:.3}
+.tmk{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 2px 0;font-size:12px;color:var(--mute)}.tmk span{display:inline-flex;align-items:center;gap:5px}.tmk i{width:10px;height:10px;border-radius:3px}
+.tm b{font:700 11.5px/1.1 var(--sans)}.tm span{font:500 10.5px/1.1 var(--mono);opacity:.9}.tm .ch{white-space:nowrap}.tm.dim{opacity:.3}
 .pbars{display:grid;gap:7px;margin-top:16px}
 .pb{display:grid;grid-template-columns:52px 1fr 92px;align-items:center;gap:8px;font-size:12.5px}
 .pbl{font-weight:700;overflow:hidden;text-overflow:ellipsis}
@@ -620,18 +621,23 @@ function topHTML(sts){
   return '<div class="rbars" aria-label="Biggest holdings">'+top.map(function(r){var sh=r.v/tot*100;
     return '<button type="button" class="rb2'+(sel===r.cls?' sel':'')+'" data-cls="'+r.cls+'" aria-pressed="'+(sel===r.cls)+'"><span class="rb2h"><b>'+esc(r.sym)+'</b><span>'+money(r.v,S.disp,true)+' · '+(sh<1?'<1':Math.round(sh))+'%</span></span><span class="rb2t"><i style="width:'+Math.max(r.v/mx*100,1.5).toFixed(2)+'%;background:var(--c-'+r.cls+')"></i></span></button>'}).join('')+(all.length>10?'<p class="sub" style="margin:6px 2px 0;font-size:12px">Showing 10 of '+all.length+'. Bars are sized against the biggest.</p>':'')+'</div>';
 }
+function heat(p,day){
+  if(p===null||p===undefined)return '#5B686A';
+  var a=Math.abs(p),i=a>=(day?4:30)?2:a>=(day?1:10)?1:0;
+  return (p>=0?['#4B7564','#2B7653','#0E6B41']:['#96584F','#AC463A','#AF2A1C'])[i];
+}
 function treeHTML(sts){
   var all=consolidate(sts).filter(function(r){return r.v>0}),tot=all.reduce(function(a,r){return a+r.v},0);
   if(!all.length||!(tot>0))return '';
-  var top=all.slice(0,12),rest=all.slice(12),items=top.map(function(r){return {sym:r.sym,cls:r.cls,v:r.v}});
-  if(rest.length)items.push({sym:'Other',cls:null,v:rest.reduce(function(a,r){return a+r.v},0)});
+  var top=all.slice(0,12),rest=all.slice(12),day=S.hper==='24h',items=top.map(function(r){return {sym:r.sym,cls:r.cls,v:r.v,p:r.cls==='cash'?null:day?chgPct(r.sym):(r.ck>0?(r.vk-r.ck)/r.ck*100:null)}});
+  if(rest.length)items.push({sym:'Other',p:null,cls:null,v:rest.reduce(function(a,r){return a+r.v},0)});
   var W=100,H=62,rects=squarify(items,W,H),sel=S.cls;
   return '<div class="tmap" role="group" aria-label="Holdings by size">'+rects.map(function(r){
-    var it=r.it,sh=it.v/tot*100,area=r.w*r.h,lab=area>60?'<b>'+esc(it.sym)+'</b><span>'+(sh<1?'<1':Math.round(sh))+'%</span>':(area>22?'<b>'+esc(it.sym)+'</b>':'');
-    var st='left:'+(r.x/W*100).toFixed(2)+'%;top:'+(r.y/H*100).toFixed(2)+'%;width:'+(r.w/W*100).toFixed(2)+'%;height:'+(r.h/H*100).toFixed(2)+'%;--k:'+(it.cls?'var(--c-'+it.cls+')':'var(--mute)');
+    var it=r.it,sh=it.v/tot*100,area=r.w*r.h,lab=area>60?'<b>'+esc(it.sym)+'</b><span>'+(sh<1?'<1':Math.round(sh))+'%</span>'+(it.p!==null&&r.h>=15&&r.w>=13?'<span class="ch">'+(it.p>=0?'▲':'▼')+(Math.abs(it.p)<99.95?Math.abs(it.p).toFixed(1):Math.round(Math.abs(it.p)))+'%</span>':''):(area>22?'<b>'+esc(it.sym)+'</b>':'');
+    var st='left:'+(r.x/W*100).toFixed(2)+'%;top:'+(r.y/H*100).toFixed(2)+'%;width:'+(r.w/W*100).toFixed(2)+'%;height:'+(r.h/H*100).toFixed(2)+'%;--k:'+heat(it.p,day);
     var dim=sel&&it.cls!==sel?' dim':'';
-    return it.cls?'<button type="button" class="tm'+dim+'" data-cls="'+it.cls+'" style="'+st+'" aria-label="'+esc(it.sym)+', '+Math.round(sh)+' percent of total">'+lab+'</button>':'<div class="tm'+dim+'" style="'+st+'">'+lab+'</div>';
-  }).join('')+'</div>';
+    return it.cls?'<button type="button" class="tm'+dim+'" data-cls="'+it.cls+'" style="'+st+'" aria-label="'+esc(it.sym)+', '+Math.round(sh)+' percent of total'+(it.p===null?'':', '+(it.p>=0?'up ':'down ')+Math.abs(it.p).toFixed(1)+' percent')+'">'+lab+'</button>':'<div class="tm'+dim+'" style="'+st+'">'+lab+'</div>';
+  }).join('')+'</div><p class="tmk"><span><i style="background:'+heat(99,day)+'"></i>Gain</span><span><i style="background:'+heat(-99,day)+'"></i>Loss</span><span><i style="background:'+heat(null)+'"></i>'+(day&&S.chgBusy?'Loading':'No data')+'</span><span>'+(day?'24h':'All time')+' · box size is share of total</span></p>';
 }
 function pnlBarsHTML(sts){
   var rows=consolidate(sts).filter(function(r){return r.ck>0}).map(function(r){return {sym:r.sym,d:r.vk-r.ck,p:(r.vk-r.ck)/r.ck*100}});
@@ -739,6 +745,7 @@ function filterBar(){
 }
 function ageLabel(ms){
   var h=Math.floor(ms/36e5);
+  if(h<1)return Math.max(1,Math.floor(ms/6e4))+' min old';
   if(h<2)return 'over an hour old';
   if(h<24)return h+' hours old';
   var d=Math.floor(h/24);
@@ -753,7 +760,7 @@ function priceBar(){
   var btn=(S.psample||S.mcp)?(busy?'<button type="button" class="btn sm" disabled>Refreshing…</button>':'<button type="button" class="btn sm" data-act="prices">Refresh prices</button>'):'';
   var tog=canAuto()&&!simple()?'<button type="button" class="tog" data-act="auto" aria-pressed="'+(autoOn()?'true':'false')+'" aria-label="Auto refresh every '+Math.round(AUTO_MS/1000)+' seconds" title="Refresh prices every '+Math.round(AUTO_MS/1000)+' seconds while this page is open"><i aria-hidden="true"></i>Auto · <span class="cd">'+esc(cdText())+'</span></button>':'';
   if(!txt&&!btn)return '';
-  return '<div class="pricebar"><span>'+esc(txt)+(pi&&pi.stale?' <b class="stale">· '+ageLabel(pi.age)+'</b>':(pi&&pi.lag?' <b class="stale">· '+pi.lag+' older</b>':''))+(busy?' · <button type="button" class="link" data-act="pstop">Stop</button>':'')+'</span><span class="pbr">'+tog+btn+'</span></div>'+(S.pmsg?'<p class="pmsg" role="status">'+esc(S.pmsg)+'</p>':'');
+  return '<div class="pricebar"><span>'+esc(txt)+(pi&&pi.note?' <b class="stale">· '+esc(pi.note)+'</b>':'')+(busy?' · <button type="button" class="link" data-act="pstop">Stop</button>':'')+'</span><span class="pbr">'+tog+btn+'</span></div>'+(S.pmsg?'<p class="pmsg" role="status">'+esc(S.pmsg)+'</p>':'');
 }
 function loading(){return '<div class="empty"><div class="pulse"></div><p>Loading your portfolios…</p></div>'}
 function demoBanner(){
@@ -2148,16 +2155,25 @@ function webPrompt(rest,codes,ref){
 }
 function priceInfo(){
   var pr=S.prices;if(!pr||!pr.prices)return null;
-  var oldest=0,newest=0,any=false,srcs={},ts=[];
+  var held={},rows=[],srcs={},one=S.view!=='all'&&S.docs[S.view];
+  (one?[one]:plist()).forEach(function(d){(d.holdings||[]).forEach(function(h){held[String(h.sym||'').toUpperCase()]=1})});
   Object.keys(pr.prices).forEach(function(s){
+    if(!held[s])return;
     var t=Date.parse((pr.at&&pr.at[s])||pr.asOf);
-    if(!isNaN(t)){if(!any||t<oldest)oldest=t;if(t>newest)newest=t;any=true;ts.push(t)}
+    if(!isNaN(t))rows.push({s:s,t:t});
     srcs[(pr.src&&pr.src[s])||'web search']=1;
   });
-  if(!any)return null;
-  var asOf=Date.parse(pr.asOf);if(!isNaN(asOf)&&asOf>newest)newest=asOf;
-  var lag=ts.filter(function(t){return newest-t>120000}).length;
-  return {t:new Date(newest).toISOString(),stale:Date.now()-oldest>36e5,age:Date.now()-oldest,lag:lag,src:Object.keys(srcs).join(' + ')};
+  if(!rows.length)return null;
+  rows.sort(function(a,b){return a.t-b.t});
+  var newest=rows[rows.length-1].t,asOf=Date.parse(pr.asOf);
+  /* a refresh that just ran counts as the price time, unless every quote is over an hour behind it */
+  if(!isNaN(asOf)&&asOf>newest&&asOf-newest<=36e5)newest=asOf;
+  var now=Date.now(),old=rows.filter(function(r){return newest-r.t>6e5}),note='';
+  if(old.length){
+    var a=ageLabel(now-old[0].t),b=ageLabel(now-old[old.length-1].t);
+    note=old.slice(0,3).map(function(r){return r.s}).join(', ')+(old.length>3?' +'+(old.length-3):'')+': '+(a===b?'':'up to ')+a;
+  }else if(now-newest>36e5)note=ageLabel(now-newest);
+  return {t:new Date(newest).toISOString(),note:note,src:Object.keys(srcs).join(' + ')};
 }
 function canAuto(){return !!(OFFLINE||S.mcp)}
 function cdText(){
