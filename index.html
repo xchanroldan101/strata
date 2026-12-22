@@ -254,8 +254,9 @@ button.row:hover,.prow:hover{background:var(--raise)}
 .txsum{display:grid;gap:3px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--raise);border:1px solid var(--line);font-size:13px}.txsum b{font-size:18px;font-variant-numeric:proportional-nums lining-nums}.txsum small{color:var(--mute);font-size:12.5px}
 .fld>span.hint{font-weight:500}
 .tck{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;font-size:14px}.tck input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent)}.tck small{display:block;color:var(--mute);font-size:12.5px}
-.swg{position:fixed;left:0;right:0;bottom:0;z-index:4;overflow:hidden;background:var(--bg);pointer-events:none;will-change:transform}
-body{overflow-x:clip}
+/* while dragging, the page must not widen the document: phones then widen the screen itself and fixed parts move */
+.app.drag{contain:paint;overflow-x:clip}
+.swg{position:fixed;left:0;bottom:0;z-index:4;overflow:hidden;background:var(--bg);pointer-events:none;will-change:transform}
 .hint{color:var(--mute);font-size:13.5px;margin-bottom:14px}
 .fld{display:grid;gap:6px;margin-bottom:14px}
 .fld>span,.fld>label{font-size:12.5px;font-weight:700;color:var(--mute)}
@@ -2693,12 +2694,12 @@ function setupSwipe(){
   function ghost(g,step){
     var id=g.list[g.i+step];if(!id)return null;
     var r=v.getBoundingClientRect(),top=r.top+scrollY,e=document.createElement('div'),b=document.createElement('div');
-    e.className='swg';e.setAttribute('aria-hidden','true');e.style.top=Math.max(0,r.top)+'px';
+    e.className='swg';e.setAttribute('aria-hidden','true');e.style.top=Math.max(0,r.top)+'px';e.style.width=g.w+'px';
     b.style.cssText='width:'+r.width+'px;margin-left:'+r.left+'px';b.innerHTML=pageHTML(id);
     e.appendChild(b);e.style.transform='translate3d('+step*g.w+'px,0,0)';document.body.appendChild(e);
     return {el:e,id:id,step:step,y:Math.min(scrollY,Math.max(0,top))};
   }
-  function drop(g){[1,-1].forEach(function(k){if(g.gh[k])g.gh[k].el.remove()});v.style.transform=v.style.transition=v.style.willChange=''}
+  function drop(g){[1,-1].forEach(function(k){if(g.gh[k])g.gh[k].el.remove()});v.style.transform=v.style.transition=v.style.willChange='';v.parentNode.classList.remove('drag')}
   function paint(){
     raf=0;var g=st;if(!g||g.dir!=='x')return;
     var step=g.dx<0?1:-1;if(g.gh[step]===undefined)g.gh[step]=ghost(g,step);
@@ -2738,7 +2739,7 @@ function setupSwipe(){
   v.addEventListener('touchmove',function(e){
     var g=st;if(!g)return;if(e.touches.length!==1){finish(g,false);return}
     var t=e.touches[0],dx=t.clientX-g.x0,dy=t.clientY-g.y0,ax=Math.abs(dx),ay=Math.abs(dy);
-    if(!g.dir&&ax+ay>6){g.dir=ax>ay*1.2?'x':'y';if(g.dir==='x'){g.x0=t.clientX;dx=0;v.style.willChange='transform'}}
+    if(!g.dir&&ax+ay>6){g.dir=ax>ay*1.2?'x':'y';if(g.dir==='x'){g.x0=t.clientX;dx=0;v.style.willChange='transform';v.parentNode.classList.add('drag')}}
     if(g.dir==='y'){st=null;return}                       /* scrolling the page */
     if(g.dir!=='x')return;
     if(e.cancelable)e.preventDefault();                   /* ours, so the browser starts no fling of its own */
