@@ -109,7 +109,7 @@ h1,h2,h3{text-wrap:balance}
 .tmap{position:relative;width:100%;aspect-ratio:100/62;margin-top:18px;border-radius:12px;overflow:hidden;background:var(--surface)}
 .tm{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;gap:1px;padding:5px 6px;border:0;border-radius:0;box-shadow:inset 0 0 0 1.5px var(--bg);background:var(--k);color:#fff;text-align:left;font:inherit;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.35);transition:opacity .15s}
 .tmk{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 2px 0;font-size:12px;color:var(--mute)}.tmk span{display:inline-flex;align-items:center;gap:5px}.tmk i{width:10px;height:10px;border-radius:3px}
-.tm b{font:700 11.5px/1.1 var(--sans)}.tm span{font:500 10.5px/1.1 var(--mono);opacity:.9}.tm .ch{white-space:nowrap}.tm.dim{opacity:.3}
+.tm b{font:700 11.5px/1.1 var(--sans)}.tm span{font:500 10.5px/1.1 var(--mono);opacity:.9}.tm{container-type:inline-size}.tm .ch{white-space:nowrap}.tm .ch.sm{display:none}@container (max-width:58px){.tm .ch{display:none}.tm .ch.sm{display:block}}@container (max-width:38px){.tm .ch.sm{display:none}}.tm.dim{opacity:.3}
 .pbars{display:grid;gap:7px;margin-top:16px}
 .pb{display:grid;grid-template-columns:52px 1fr 92px;align-items:center;gap:8px;font-size:12.5px}
 .pbl{font-weight:700;overflow:hidden;text-overflow:ellipsis}
@@ -415,7 +415,7 @@ function curName(c){try{return new Intl.DisplayNames(undefined,{type:'currency'}
 var LS='strata-v1';
 var OFFLINE=!!window.STRATA_STANDALONE;
 var AUTO_MS=+window.STRATA_AUTO_MS||30000,autoT=null;
-var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',per:'all',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
+var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
   sample:null,imgs:null,psample:null,pricing:null,pmsg:'',col:null,unsub:null,fk:null};
 var sheet=null,opener=null,toastT=null,undo=null;
 
@@ -557,6 +557,8 @@ function partsOf(o,total){
 function classList(map,pm){
   return Object.keys(map).filter(function(k){return map[k]>0}).map(function(k){return {cls:k,v:map[k],parts:partsOf(pm&&pm[k],map[k])}}).sort(function(a,b){return b.v-a.v});
 }
+/* the same coin in two accounts or portfolios counts once, as it does in the lists */
+function assetN(sts){var m={};sts.forEach(function(st){st.hs.forEach(function(h){var k=String(h.sym||'').toUpperCase();if(k)m[k]=1})});return Object.keys(m).length}
 function nameOf(h){var n=h&&h.name?String(h.name):'';return n&&n.toUpperCase()!==String(h.sym||'').toUpperCase()?n:''}
 function consolidate(sts,byAcct){
   var mp={},out=[];
@@ -869,7 +871,7 @@ function treeHTML(sts){
   if(rest.length)items.push({sym:'Other',p:null,cls:null,v:rest.reduce(function(a,r){return a+r.v},0)});
   var W=100,H=62,rects=squarify(items,W,H),sel=S.cls;
   return '<div class="tmap" role="group" aria-label="Holdings by size">'+rects.map(function(r){
-    var it=r.it,sh=it.v/tot*100,area=r.w*r.h,lab=area>60?'<b>'+esc(it.sym)+'</b><span>'+(sh<1?'<1':Math.round(sh))+'%</span>'+(it.p!==null&&r.h>=15&&r.w>=13?'<span class="ch">'+(it.p>=0?'▲':'▼')+(Math.abs(it.p)<99.95?Math.abs(it.p).toFixed(1):Math.round(Math.abs(it.p)))+'%</span>':''):(area>22?'<b>'+esc(it.sym)+'</b>':'');
+    var it=r.it,sh=it.v/tot*100,area=r.w*r.h,lab=area>60?'<b>'+esc(it.sym)+'</b><span>'+(sh<1?'<1':Math.round(sh))+'%</span>'+(it.p!==null&&r.h>=15?'<span class="ch">'+(it.p>=0?'▲':'▼')+(Math.abs(it.p)<99.95?Math.abs(it.p).toFixed(1):Math.round(Math.abs(it.p)))+'%</span><span class="ch sm">'+(it.p>=0?'▲':'▼')+Math.round(Math.abs(it.p))+'%</span>':''):(area>22?'<b>'+esc(it.sym)+'</b>':'');
     var st='left:'+(r.x/W*100).toFixed(2)+'%;top:'+(r.y/H*100).toFixed(2)+'%;width:'+(r.w/W*100).toFixed(2)+'%;height:'+(r.h/H*100).toFixed(2)+'%;--k:'+heat(it.p,day);
     var dim=sel&&it.cls!==sel?' dim':'';
     return it.cls?'<button type="button" class="tm'+dim+'" data-cls="'+it.cls+'" style="'+st+'" aria-label="'+esc(it.sym)+', '+Math.round(sh)+' percent of total'+(it.p===null?'':', '+(it.p>=0?'up ':'down ')+Math.abs(it.p).toFixed(1)+' percent')+'">'+lab+'</button>':'<div class="tm'+dim+'" style="'+st+'">'+lab+'</div>';
@@ -992,7 +994,7 @@ function priceBar(){
   var latest=0;plist().forEach(function(d){var t=Date.parse(d.asOf);if(!isNaN(t)&&t>latest)latest=t});
   var live=S.prices&&Date.parse(S.prices.asOf)>latest&&aggregate(plist().map(pstats)).live;
   var pi=live?priceInfo():null,auto=canAuto()&&autoOn(),busy=S.pricing&&!S.pricing.silent;
-  var txt=pi?'Prices from '+when(pi.t,auto)+' · '+pi.src:(latest?'Values from '+when(new Date(latest).toISOString()):'');
+  var txt=pi?'Prices from '+when(pi.t,auto)+' · '+pi.src:(latest&&S.view==='all'?'Values from '+when(new Date(latest).toISOString()):'');
   var btn=(S.psample||S.mcp)?(busy?'<button type="button" class="btn sm" disabled>Refreshing…</button>':'<button type="button" class="btn sm" data-act="prices">Refresh prices</button>'):'';
   var tog=canAuto()&&!simple()?'<button type="button" class="tog" data-act="auto" aria-pressed="'+(autoOn()?'true':'false')+'" aria-label="Auto refresh every '+Math.round(AUTO_MS/1000)+' seconds" title="Refresh prices every '+Math.round(AUTO_MS/1000)+' seconds while this page is open"><i aria-hidden="true"></i>Auto · <span class="cd">'+esc(cdText())+'</span></button>':'';
   if(!txt&&!btn)return '';
@@ -1007,7 +1009,6 @@ function applyTheme(){
   try{var r=document.documentElement;if(S.theme==='light'||S.theme==='dark')r.setAttribute('data-theme',S.theme);else r.removeAttribute('data-theme')}catch(e){}
 }
 function simple(){return S.ui==='simple'}
-function modeNote(){return '<p>'+(simple()?'Simple view. <button type="button" class="link" data-act="ui">Show everything</button> (accounts, chart, grouping, auto refresh).':'Advanced view. <button type="button" class="link" data-act="ui">Switch to the simple view</button>')+'</p>'}
 function curCodes(){
   var used={USD:1};plist().forEach(function(d){used[d.currency]=1});used[S.disp||'USD']=1;
   Object.keys(S.fx).forEach(function(c){if(/^[A-Z]{3}$/.test(c)&&rate(c)!==null)used[c]=1});
@@ -1079,7 +1080,7 @@ function refreshChg(force){
   if(S.tab==='assets'||S.view!=='all'||S.hper==='24h')render();
 }
 function moveRows(rows){
-  var per=S.per;
+  var per=S.hper;
   rows.forEach(function(r){
     r.pct=per==='24h'?chgPct(r.sym):(r.ck>0?(r.vk-r.ck)/r.ck*100:null);
     r.amt=r.pct===null?null:(per==='24h'?(r.pct>-100?r.v-r.v/(1+r.pct/100):null):r.vk-r.ck);
@@ -1147,7 +1148,7 @@ function costLine(r){
 function advHold(rows,tot){
   return '<div class="list">'+rows.map(function(r){
     var share=tot>0?r.v/tot*100:0,u=r.pct!==null&&r.pct>=0;
-    var bad=r.pct===null?'<span class="mut">'+(S.per==='24h'&&S.chgBusy?'…':'no data')+'</span>':'<span class="'+(u?'up':'dn')+'">'+(u?'▲':'▼')+' '+(r.amt!==null?signed(r.amt,S.disp)+' ('+pct(r.pct)+')':pct(r.pct))+'</span>';
+    var bad=r.pct===null?'<span class="mut">'+(S.hper==='24h'&&S.chgBusy?'…':'no data')+'</span>':'<span class="'+(u?'up':'dn')+'">'+(u?'▲':'▼')+' '+(r.amt!==null?signed(r.amt,S.disp)+' ('+pct(r.pct)+')':pct(r.pct))+'</span>';
     return '<div class="row"'+tapRow(r)+'>'+icoHTML(r)+'<div class="rb"><div class="r1"><span class="sym"><b>'+esc(r.sym)+'</b>'+(nameOf(r)?'<em>'+esc(nameOf(r))+'</em>':'')+'</span><span class="val">'+money(r.v,S.disp)+'</span></div>'
      +'<div class="r2"><span>'+amt(r.amount)+' · '+(share<0.1?'<0.1':share.toFixed(1))+'%'+(r.from.length?' · '+esc(r.from.join(' · ')):'')+'</span>'+bad+'</div>'+costLine(r)+(r.noPx?noPxNote():'')+'</div></div>';
   }).join('')+'</div>';
@@ -1156,48 +1157,40 @@ function scopeList(sts,one){
   var tot=aggregate(sts).total,all=consolidate(sts,!!one),title=one?'Holdings':'All assets';
   if(simple()){
     var rs=all.filter(function(r){return !S.cls||r.cls===S.cls});
-    return '<div class="sech"><h2>'+title+'</h2><small>'+plural(rs.length,'holding')+'</small></div>'+filterBar()+(rs.length?tapHint()+holdList(rs,tot):'<div class="empty"><p>'+(S.cls?'Nothing in this class yet.':'No assets yet. Tap Update to add your first.')+'</p></div>')+histLink(sts.map(function(x){return x.p}));
+    return '<div class="sech"><h2>'+title+'</h2><small>'+plural(rs.length,'asset')+'</small></div>'+filterBar()+(rs.length?tapHint()+holdList(rs,tot):'<div class="empty"><p>'+(S.cls?'Nothing in this class yet.':'No assets yet. Tap Update to add your first.')+'</p></div>')+histLink(sts.map(function(x){return x.p}));
   }
   var present={};all.forEach(function(r){present[r.cls]=1});
   var rows=all.filter(function(r){return !S.cls||r.cls===S.cls});
   var mr=moveRows(rows);rows=mr.rows;
   function seg(label,k,opts,cur){return '<span class="seg" role="group" aria-label="'+label+'">'+opts.map(function(o){return '<button type="button" data-act="'+k+'" data-to="'+o[0]+'" aria-pressed="'+(cur===o[0]?'true':'false')+'">'+o[1]+'</button>'}).join('')+'</span>'}
-  var h='<div class="sech"><h2>'+title+'</h2><small>'+plural(rows.length,'asset')+'</small></div>';
-  h+='<div class="ctl">'+seg('Show','mv',[['all','All'],['gain','Gainers'],['loss','Losers']],S.mv)+seg('Period','per',[['all','All time'],['24h','24h']],S.per)+'</div>';
+  var h='<div class="sech"><h2>'+title+'</h2><small>'+plural(rows.length,'asset')+' · '+(S.hper==='24h'?'24h':'all time')+'</small></div>';
+  h+='<div class="ctl">'+seg('Show','mv',[['all','All'],['gain','Gainers'],['loss','Losers']],S.mv)+'</div>';
   h+='<div class="navs fl" aria-label="Asset class"><button type="button" data-act="cls-all" aria-current="'+(!S.cls)+'">All</button>'
     +CLASSES.filter(function(c){return present[c.id]}).map(function(c){return '<button type="button" data-cls="'+c.id+'" aria-current="'+(S.cls===c.id)+'">'+esc(c.name)+'</button>'}).join('')+'</div>';
   if(rows.length)h+=tapHint()+advHold(rows,tot);
-  else h+='<div class="empty"><p>'+(S.mv==='gain'?'No gainers':S.mv==='loss'?'No losers':'Nothing here')+(S.cls?' in '+esc(CLS[S.cls].name):'')+(S.mv==='all'?'.':' for '+(S.per==='24h'?'the last 24 hours':'all time')+'.')+'</p></div>';
-  if(mr.miss)h+='<p class="sub" style="margin:12px 4px 0;color:var(--mute);font-size:12.5px">'+(S.per==='24h'?(S.chgBusy?'Loading 24h changes… ':plural(mr.miss,'asset')+' without a 24h change yet. '):plural(mr.miss,'asset')+' without a buy price, so no all-time change. ')+(S.per==='24h'&&!S.chgBusy?'Tap Refresh prices to try again.':'')+'</p>';
+  else h+='<div class="empty"><p>'+(S.mv==='gain'?'No gainers':S.mv==='loss'?'No losers':'Nothing here')+(S.cls?' in '+esc(CLS[S.cls].name):'')+(S.mv==='all'?'.':' for '+(S.hper==='24h'?'the last 24 hours':'all time')+'.')+'</p></div>';
+  if(mr.miss)h+='<p class="sub" style="margin:12px 4px 0;color:var(--mute);font-size:12.5px">'+(S.hper==='24h'?(S.chgBusy?'Loading 24h changes… ':plural(mr.miss,'asset')+' without a 24h change yet. '):plural(mr.miss,'asset')+' without a buy price, so no all-time change. ')+(S.hper==='24h'&&!S.chgBusy?'Tap Refresh prices to try again.':'')+'</p>';
   h+=histLink(sts.map(function(x){return x.p}));
   return h;
-}
-function pfSummary(sts,total){
-  if(sts.length<2||!(total>0))return '';
-  var items=sts.map(function(st){var v=conv(st.total,st.cur,S.disp);return {k:st.p.name,v:v===null?0:v}}).filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v});
-  if(items.length<2)return '';
-  return '<div class="accts" aria-label="Value by portfolio">'+items.map(function(x){var sh=x.v/total*100;return '<div class="acr"><span>'+esc(x.k)+'</span><span>'+money(x.v,S.disp)+' · '+(sh<0.1?'<0.1':sh.toFixed(1))+'%</span></div>'}).join('')+'</div>';
 }
 function viewAssets(){
   var sts=docs().map(pstats),demo=isDemo();
   if(!S.ready&&!sts.length)return loading();
-  var ag=aggregate(sts),tot=ag.total,cl=classList(ag.classes,ag.pm);
+  var ag=aggregate(sts),tot=ag.total;
   var h='<div class="cols"><section class="side"><div class="hero"><div class="lbl">All portfolios'+(demo?' <span class="tag">Sample</span>':'')+'</div>'
    +'<div class="big">'+money(tot,S.disp)+'</div>'
-   +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(ag.n,'holding')+'</div>'
-   +(simple()?'':pfSummary(sts,tot))
+   +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(assetN(sts),'asset')+'</div>'
    +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)},sts)
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
-   +(cl.length&&!simple()?coreHTML(cl,tot,S.disp,sts):'')
    +priceBar()+'</div></section><section class="main">'+(demo?demoBanner():'');
   return h+scopeList(sts,null)+'</section></div>';
 }
 function viewMe(){
   var busy=S.pricing&&!S.pricing.silent;
   var h='<section class="main set"><div class="sech"><h2>Me</h2></div>';
-  h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total</small></span><button type="button" class="btn sm" data-act="money">Rates</button></div>'+curSwitch()+'</div>';
+  h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total. Tap the pencil for currencies and rates.</small></span></div>'+curSwitch()+'</div>';
   h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
-  h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds the chart, accounts and grouping')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
+  h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds charts, 24h changes, filters and accounts')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
   if(!simple())h+='<div class="card"><div class="srow col"><span><b>Chart</b><small>How your portfolio is drawn</small></span><span class="seg grid" role="group" aria-label="Chart">'+[['stack','Stack'],['donut','Donut'],['bars','Bars'],['tree','Treemap'],['pnl','Gain/loss'],['top','Top assets']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" aria-pressed="'+((S.chart||'stack')===k[0]?'true':'false')+'">'+k[1]+'</button>'}).join('')+'</span></div></div>';
   if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
@@ -1209,7 +1202,7 @@ function viewHome(){
   if(!demo&&!ag.missing.length)recSnap(tot);
   var h='<div class="cols"><section class="side"><div class="hero"><div class="lbl">Total value'+(demo?' <span class="tag">Sample</span>':'')+'</div>'
    +'<div class="big">'+money(tot,S.disp)+'</div>'
-   +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(ag.n,'holding')+'</div>'
+   +'<div class="sub">'+plural(sts.length,'portfolio')+' · '+plural(assetN(sts),'asset')+'</div>'
    +curSwitch()
    +pnlChips(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)},sts)
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
@@ -1223,7 +1216,7 @@ function viewHome(){
      var cc=cv===null?st.cur:S.disp,pn='';
      if(st.pnl!==null&&st.pnlPct!==null){var u=st.pnl>=0;var pa=simple()?null:(cv===null?st.pnl:conv(st.pnl,st.cur,S.disp));pn='<span class="'+(u?'up':'dn')+'">'+(u?'▲':'▼')+' '+(pa!==null&&pa!==undefined?signed(pa,cc,true)+' ('+pct(st.pnlPct)+')':pct(st.pnlPct))+'</span>'}
      return '<a class="prow" href="#'+esc(st.p.id)+'" data-view="'+esc(st.p.id)+'"><div class="r1"><span class="sym"><b>'+esc(st.p.name)+'</b></span><span class="val">'+m(st.total,st.cur)+'</span></div>'
-      +'<div class="r2"><span>'+plural(st.hs.length,'holding')+(simple()?'':(share!==null?' · '+share.toFixed(0)+'% of total':'')+(st.cur!==S.disp?' · '+esc(st.cur):''))+'</span>'+pn+'</div>'
+      +'<div class="r2"><span>'+plural(assetN([st]),'asset')+(simple()?'':(share!==null?' · '+share.toFixed(0)+'% of total':'')+(st.cur!==S.disp?' · '+esc(st.cur):''))+'</span>'+pn+'</div>'
       +(simple()?'':miniBar(classList(cm),t))+'</a>';
    }).join('')+'</div>';
   if(!simple()&&!demo)h+=histHTML();
@@ -1248,9 +1241,9 @@ function viewOne(p){
    +'<div class="big">'+m(st.total,cur)+'</div>'
    +(cv!==null&&cur!==S.disp?'<div class="sub">'+money(st.total,cur)+' in '+esc(cur)+'</div>':'')
    +(cv===null&&cur!==S.disp?'<p class="sub warn">No rate set for '+esc(cur)+', so values stay in '+esc(cur)+'.</p>':'')
-   +'<div class="sub">'+plural(st.hs.length,'holding')+' · '+(st.live?'prices from '+esc(when((priceInfo()||{t:S.prices.asOf}).t))+', amounts from '+esc(when(p.txAt&&Date.parse(p.txAt)>Date.parse(p.asOf)?p.txAt:p.asOf)):'as of '+esc(when(p.asOf))+src)+'</div>'
+   +'<div class="sub">'+plural(assetN([st]),'asset')+' · '+(st.live?'amounts from '+esc(when(p.txAt&&Date.parse(p.txAt)>Date.parse(p.asOf)?p.txAt:p.asOf)):'as of '+esc(when(p.asOf))+src)+'</div>'
    +(simple()?'':acctSummary(st))
-   +(!simple()&&!demo&&S.hper==='24h'?'<div class="chips">'+hperSeg()+dayChips([st])+'</div>':(st.pnl!==null||chips.length||realChip([p])?'<div class="chips">'+(simple()||demo?'':hperSeg())+chips.join('')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+realChip([p])+'</div>':''))
+   +(!simple()&&!demo&&S.hper==='24h'?'<div class="chips">'+hperSeg()+dayChips([st])+'</div>':((!simple()&&!demo&&st.hs.length)||st.pnl!==null||chips.length||realChip([p])?'<div class="chips">'+(simple()||demo?'':hperSeg())+chips.join('')+(st.pnl!==null?chip(st.pnl>=0?'up':'dn',st.pnl>=0?'▲':'▼','P&amp;L '+ms(st.pnl,cur)+(st.pnlPct!==null?' ('+pct(st.pnlPct)+')':'')):'')+realChip([p])+'</div>':''))
    +((fin(p.totalPnl)||fin(p.invested))&&!st.coinCost?'<p class="sub">Only a portfolio-wide gain or loss was available, so buy prices per holding are unknown. Add what you paid with the Update button below.</p>':'')
    +(cl.length&&!simple()?coreHTML(cl,st.total,cur,[st]):'')
    +priceBar()
@@ -2782,9 +2775,8 @@ document.addEventListener('click',function(e){
   else if(a==='ui'){var to=t.dataset.to;S.ui=(to==='simple'||to==='adv')?to:(simple()?'adv':'simple');savePrefs();render()}
   else if(a==='tab'){var tb=t.dataset.tab;if(tb==='home'||tb==='assets'||tb==='me'){S.tab=tb;S.view='all';S.cls=null;if(tb==='assets')setTimeout(function(){refreshChg()},0);try{history.replaceState(null,'','#all')}catch(x){}render();try{window.scrollTo(0,0)}catch(x){}}}
   else if(a==='plus')openSheet({kind:'plus'});
-  else if(a==='mv'){var mvt=t.dataset.to;if(mvt==='all'||mvt==='gain'||mvt==='loss'){S.mv=mvt;render();if(S.per==='24h')refreshChg()}}
+  else if(a==='mv'){var mvt=t.dataset.to;if(mvt==='all'||mvt==='gain'||mvt==='loss'){S.mv=mvt;render();if(S.hper==='24h')refreshChg()}}
   else if(a==='hper'){var ht=t.dataset.to;if(ht==='24h'||ht==='all'){S.hper=ht;render();if(ht==='24h')refreshChg()}}
-  else if(a==='per'){var pt=t.dataset.to;if(pt==='24h'||pt==='all'){S.per=pt;render();if(pt==='24h')refreshChg()}}
   else if(a==='cls-all'){S.cls=null;render()}
   else if(a==='chart'){var ch=t.dataset.to;if(CHARTS.indexOf(ch)>=0){S.chart=ch;savePrefs();render()}}
   else if(a==='theme'){var th=t.dataset.to;if(th==='auto'||th==='light'||th==='dark'){S.theme=th;savePrefs();render()}}
@@ -2918,7 +2910,7 @@ function histHTML(){
   var last=pts[pts.length-1].split(','),first=vals[0],end=vals[vals.length-1],up=end>=first;
   var d0=ks[0].split('-'),from=new Date(+d0[0],+d0[1]-1,+d0[2]).toLocaleDateString(undefined,{month:'short',day:'numeric'});
   return head+'<div class="card hist"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Total value over the days you opened Strata" preserveAspectRatio="none"><polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="3.5" fill="var(--accent)"/></svg>'
-   +'<p class="sub" style="margin:8px 0 0">Since '+esc(from)+': <span class="'+(up?'up':'dn')+'">'+(up?'▲':'▼')+' '+pct(first>0?(end-first)/first*100:0)+'</span> ('+signed(end-first,S.disp)+'). It also moves when you add or remove holdings.</p></div>';
+   +'<p class="sub" style="margin:8px 0 0">Since '+esc(from)+': <span class="'+(up?'up':'dn')+'">'+(up?'▲':'▼')+' '+pct(first>0?(end-first)/first*100:0)+'</span> ('+signed(end-first,S.disp)+'). It also moves when you add holdings, remove them or record a sale.</p></div>';
 }
 function applyPrefs(p){
   if(!p)return;
