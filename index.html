@@ -7,8 +7,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#E3E8E6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D1517" media="(prefers-color-scheme: dark)">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v2.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Strata">
@@ -80,7 +80,7 @@ h1,h2,h3{text-wrap:balance}
 .app{max-width:520px;margin:0 auto;padding:0 16px calc(56px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 12px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:800;font-size:23px;letter-spacing:-.03em}
-.brand svg{display:block}
+.brand svg{display:block}.lgb{fill:#12201E}
 .tools{display:flex;align-items:center;gap:8px;--claude-height:34px;--claude-radius:999px}
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font:500 12px/1 var(--mono);letter-spacing:.02em}
 .pill:hover{border-color:var(--mute)}
@@ -267,14 +267,13 @@ select.in{appearance:auto}
 .err:empty{display:none}
 .err{min-height:20px;color:var(--dn);font-size:13px;margin:4px 0 8px}
 .day{margin-top:6px;font-size:14px;font-variant-numeric:proportional-nums lining-nums}.day b{font-weight:700}.day span{color:var(--mute);font-size:13px}
-.vl{margin-top:16px}.vlh{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px}
-.vlh>span:first-child{display:block}.vlh b{display:block;font-weight:700;font-size:14px;font-variant-numeric:proportional-nums lining-nums}.vlh .ink{color:var(--ink)}.vlh small{display:block;color:var(--mute);font-size:12px}
-.vl.up #vl-t,.vl.up .vlc,.spk.up{color:var(--up)}.vl.dn #vl-t,.vl.dn .vlc,.spk.dn{color:var(--dn)}
-.vrs button{padding:0 11px;min-height:34px;font:500 12px/1 var(--mono)}.vrs button[aria-pressed="false"]{color:var(--mute)}
-.vlc{position:relative;height:132px;margin-top:10px;touch-action:pan-y;cursor:crosshair}.vlc svg,.spk svg{display:block;width:100%;height:100%;overflow:visible}
+.vl{margin-top:18px}.vlc{color:var(--accent)}.spk.up{color:var(--up)}.spk.dn{color:var(--dn)}
+.seg.vrs{display:flex;margin-top:12px}.vrs button{flex:1;padding:0 4px;min-height:38px;font:500 12px/1 var(--mono)}.vrs button[aria-pressed="false"]{color:var(--mute)}
+.cst{display:flex;justify-content:space-between;gap:10px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}.cst small{display:block;color:var(--mute);font-size:11.5px;margin-bottom:1px}.cst span{font-weight:600;font-size:13px;white-space:nowrap;font-variant-numeric:proportional-nums lining-nums}.cst .mut{font-weight:500}.cst>div+div{text-align:right}
+.vlc{position:relative;height:132px;touch-action:pan-y;cursor:crosshair}.vlc svg,.spk svg{display:block;width:100%;height:100%;overflow:visible}
 .ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}.ar{fill:currentColor;opacity:.12;stroke:none}
 .vlc .dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px var(--surface);pointer-events:none}.vlc .cur{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);pointer-events:none}.vlc .cur[hidden]{display:none}
-.vlx{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:var(--mute);font-size:11.5px;font-variant-numeric:proportional-nums lining-nums}.vle{margin:6px 0 0;color:var(--mute);font-size:13px}
+.vlx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;color:var(--mute);font-size:11.5px;font-variant-numeric:proportional-nums lining-nums}.vle{margin:0 0 10px;color:var(--mute);font-size:13px}
 .spk{display:flex;align-items:center;gap:12px;margin-top:10px}.spk svg{flex:1;height:30px;min-width:0}.spk span{flex:none;text-align:right;font-weight:600;font-size:12.5px;font-variant-numeric:proportional-nums lining-nums}.spk small{display:block;color:var(--mute);font-weight:500;font-size:11px}
 .mvs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}.mvc{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px 6px 6px;min-width:0}.mvc h3{margin:0 8px 4px;font-size:12.5px;font-weight:700;color:var(--mute)}.mvc p{margin:8px;font-size:13px}
 .mvr{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:5px 8px;border:0;border-radius:10px;background:none;color:inherit;text-align:left}.mvr:active{background:var(--raise)}.mvr .ico{width:26px;height:26px;font-size:8px}.mvr .ico b{font-size:7.5px}.mvr>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}.mvr>span:last-child{flex:none;font-weight:600;font-size:12.5px;font-variant-numeric:proportional-nums lining-nums}
@@ -383,7 +382,7 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
 <div class="app">
   <header class="top">
     <a class="brand" href="#all" data-view="all" aria-label="Strata, all portfolios">
-      <svg width="22" height="28" viewBox="0 0 22 28" aria-hidden="true"><defs><clipPath id="lgc"><rect width="22" height="28" rx="7"/></clipPath></defs><g clip-path="url(#lgc)"><rect width="22" height="28" fill="var(--raise)"/><rect y="0" width="22" height="8" fill="var(--c-cash)"/><rect y="8" width="22" height="6" fill="var(--c-stock)"/><rect y="14" width="22" height="7" fill="var(--c-commodity)"/><rect y="21" width="22" height="7" fill="var(--c-crypto)"/><path d="M0 8H22M0 14H22M0 21H22" stroke="var(--bg)" stroke-width="1.4"/></g><rect x=".75" y=".75" width="20.5" height="26.5" rx="6.25" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>
+      <svg width="32" height="32" viewBox="0 0 512 512" aria-hidden="true"><defs><clipPath id="lgc"><rect width="512" height="512" rx="120"/></clipPath></defs><g clip-path="url(#lgc)"><rect width="512" height="512" class="lgb"/><path d="M0 318L120 262L214 286L330 176L410 196L512 84L512 512L0 512Z" fill="#9CC6DA"/><path d="M0 318L120 262L214 286L330 176L410 196L512 84" fill="none" stroke="#12201E" stroke-width="15" stroke-linejoin="round"/><path d="M0 372L120 328L214 346L330 262L410 276L512 196L512 512L0 512Z" fill="#6E97E8"/><path d="M0 372L120 328L214 346L330 262L410 276L512 196" fill="none" stroke="#12201E" stroke-width="15" stroke-linejoin="round"/><path d="M0 426L120 394L214 406L330 346L410 356L512 300L512 512L0 512Z" fill="#E3B83C"/><path d="M0 426L120 394L214 406L330 346L410 356L512 300" fill="none" stroke="#12201E" stroke-width="15" stroke-linejoin="round"/><path d="M0 474L120 456L214 462L330 428L410 432L512 402L512 512L0 512Z" fill="#F2924A"/><path d="M0 474L120 456L214 462L330 428L410 432L512 402" fill="none" stroke="#12201E" stroke-width="15" stroke-linejoin="round"/></g></svg>
       <span>Strata</span>
     </a>
     <div class="tools">
@@ -432,12 +431,12 @@ function curName(c){try{return new Intl.DisplayNames(undefined,{type:'currency'}
 var LS='strata-v1';
 var OFFLINE=!!window.STRATA_STANDALONE;
 var AUTO_MS=+window.STRATA_AUTO_MS||30000,autoT=null;
-var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',vr:'30',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
+var S={ui:window.STRATA_DEFAULT_UI||'simple',tab:'home',mv:'all',vr:'1',hper:'all',pf:null,chg:{},chgAt:0,chgBusy:false,mcp:null,docs:{},fx:{USD:1},disp:null,prices:null,view:'all',cls:null,ready:false,synced:false,mode:'boot',note:'',
   sample:null,imgs:null,psample:null,pricing:null,pmsg:'',col:null,unsub:null,fk:null};
 var sheet=null,opener=null,toastT=null,undo=null;
 
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
-function lsSet(){try{localStorage.setItem(LS,JSON.stringify({snaps:S.snaps,psnaps:S.psnaps,vr:S.vr,docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme,chart:S.chart,chg:S.chg,chgAt:S.chgAt}))}catch(e){}}
+function lsSet(){try{localStorage.setItem(LS,JSON.stringify({intr:S.intr,snaps:S.snaps,psnaps:S.psnaps,vr:S.vr,docs:S.docs,fx:S.fx,disp:S.disp,prices:S.prices,auto:S.auto,av:2,group:S.group,ui:S.ui,theme:S.theme,chart:S.chart,chg:S.chg,chgAt:S.chgAt}))}catch(e){}}
 
 /* ---------- formatting ---------- */
 var nfc={},dgc={};
@@ -828,11 +827,13 @@ function onWriteErr(e){
   }else{S.note='Could not save to your account. Check your connection and try again.';render()}
 }
 function saveDoc(id,doc){
+  S.intr=[];
   var d=clean(doc);S.docs[id]=Object.assign({},d,{id:id});lsSet();render();
   if(S.mode==='cloud'&&S.col)return S.col.doc(id).set(d).catch(onWriteErr);
   return Promise.resolve();
 }
 function dropDoc(id){
+  S.intr=[];
   delete S.docs[id];if(S.view===id)S.view='all';lsSet();render();
   if(S.mode==='cloud'&&S.col)return S.col.doc(id).delete().catch(onWriteErr);
   return Promise.resolve();
@@ -1217,7 +1218,7 @@ function viewMe(){
   if(canAuto())h+='<div class="card"><div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div></div>';
   return h+'</section>';
 }
-var VRS={'7':'7 days','30':'30 days','365':'12 months'};
+var VRS={'1':'24 hours','7':'7 days','30':'30 days','365':'12 months','all':''};
 function keyTime(k){var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2]).getTime()}
 function dayShort(t,yr){return new Date(t).toLocaleDateString(undefined,yr?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'})}
 /* saved days inside the range, plus the value right now; one day before the range starts the line at its edge */
@@ -1234,44 +1235,68 @@ function linePts(l,pad){
 }
 function pathOf(p){return 'M'+p.map(function(x){return x[0].toFixed(2)+' '+x[1].toFixed(2)}).join('L')}
 var VL=null;
-function valueLine(tot){
-  var seg='<span class="seg vrs" role="group" aria-label="Chart range">'+[['7','7D'],['30','30D'],['365','1Y']].map(function(o){return '<button type="button" data-act="vr" data-to="'+o[0]+'" aria-pressed="'+(S.vr===o[0]?'true':'false')+'">'+o[1]+'</button>'}).join('')+'</span>';
-  var l=series(S.snaps,+S.vr,tot);VL=null;
-  if(l.length<2){
-    var any=Object.keys(S.snaps||{}).some(function(k){return k<dayKey()});
-    return '<div class="vl"><div class="vlh"><span class="mut">'+(any?'No saved days in this range':'Your value line')+'</span>'+(any?seg:'')+'</div><p class="vle">'+(any?'Pick a longer range.':'It starts today. Strata saves your total each day you open it, and the line grows from there.')+'</p></div>';
+/* money moved by recorded buys and sales after a day, so it is not mistaken for gain; trades paid from or into tracked cash cancel out */
+function flowSince(ds,key){
+  var f=0;ds.forEach(function(d){txs(d).forEach(function(x){if(x.d<=key||fin(x.ca))return;var v=conv(x.v,d.currency,S.disp);if(v!==null)f+=x.k==='buy'?v:-v})});return f;
+}
+function keyOf(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+/* totals seen in the last 24 hours, one every ten minutes, kept on this device only */
+function recIntr(tot){
+  var v=conv(tot,S.disp,'USD'),n=Date.now();if(!S.ready||v===null||!(v>0))return;
+  var l=(S.intr||[]).filter(function(p){return p&&fin(p[0])&&fin(p[1])&&n-p[0]<864e5&&p[0]<=n});
+  if(!l.length||n-l[l.length-1][0]>=6e5){l.push([n,Math.round(v*100)/100]);S.intr=l;lsSet()}else S.intr=l;
+}
+function rangeLine(tot,o){
+  if(S.vr==='1'){
+    if(!o.n)return [];
+    var n=Date.now(),l=[{t:n-864e5,v:tot-o.sum}];
+    (S.intr||[]).forEach(function(p){var v=conv(p[1],'USD',S.disp);if(v!==null&&n-p[0]<864e5&&n-p[0]>6e4)l.push({t:p[0],v:v})});
+    l.push({t:n,v:tot});return l;
   }
-  var g=linePts(l,8),a=l[0],z=l[l.length-1],d=z.v-a.v,u=d>=0,full=z.t-a.t>=(+S.vr-1)*864e5*.97,yr=+S.vr>300,e=g.p[g.p.length-1],path=pathOf(g.p);
-  VL={l:l,p:g.p};
-  return '<div class="vl '+(u?'up':'dn')+'"><div class="vlh"><span id="vl-t"><b>'+(u?'▲':'▼')+' '+signed(d,S.disp,true)+' ('+pct(a.v>0?d/a.v*100:0)+')</b><small>'+(full?'Past '+VRS[S.vr]:'Since '+esc(dayShort(a.t,yr)))+', deposits included</small></span>'+seg+'</div>'
-   +'<div class="vlc" id="vl-c" role="img" aria-label="Total value from '+esc(dayShort(a.t,yr))+' to today. Lowest '+esc(money(g.mn,S.disp,true))+', highest '+esc(money(g.mx,S.disp,true))+'">'
+  return series(S.snaps,S.vr==='all'?4000:+S.vr,tot);
+}
+/* the one gain or loss under the total: it follows the range picked below the line */
+function headLine(ag,sts,o,l,vr){
+  function out(v,p,t){var u=v>=0;return '<div class="day '+(u?'up':'dn')+'" id="vl-t"><b>'+(u?'▲':'▼')+' '+signed(v,S.disp)+(p===null?'':' ('+pct(p)+')')+'</b> <span>'+t+'</span></div>'}
+  function none(t){return '<div class="day mut" id="vl-t">'+t+'</div>'}
+  if(vr==='all')return ag.hasP?out(ag.pnl,ag.basis>0?ag.pnl/ag.basis*100:null,'all-time P&amp;L'):none('Add what you paid to see your P&amp;L');
+  if(vr==='1')return o.n?out(o.sum,o.prior>0?o.sum/o.prior*100:null,'past 24 hours'+(o.n<o.rows.length?', '+o.n+' of '+o.rows.length+' assets':'')):none(S.chgBusy?'Checking the past 24 hours…':'24-hour change not available yet');
+  if(l.length<2)return none('Not enough saved days yet');
+  var a=l[0],f=flowSince(sts.map(function(x){return x.p}),keyOf(a.t)),d=l[l.length-1].v-a.v-f,base=a.v+Math.max(0,f),full=l[l.length-1].t-a.t>=(+vr-1)*864e5*.97;
+  return out(d,base>0?d/base*100:null,full?'past '+VRS[vr]:'since '+esc(dayShort(a.t,+vr>300)));
+}
+function valueLine(tot,l){
+  var seg='<div class="seg vrs" role="group" aria-label="Range">'+[['1','24h'],['7','7D'],['30','30D'],['365','1Y'],['all','All']].map(function(o){return '<button type="button" data-act="vr" data-to="'+o[0]+'" aria-pressed="'+(S.vr===o[0]?'true':'false')+'">'+o[1]+'</button>'}).join('')+'</div>';
+  VL=null;
+  if(l.length<2)return '<div class="vl"><p class="vle">'+(S.vr==='1'?'The line shows once the 24-hour change is in.':'Strata saves your total each day you open it, and the line grows from there.')+'</p>'+seg+'</div>';
+  var g=linePts(l,8),a=l[0],hr=S.vr==='1',yr=!hr&&l[l.length-1].t-a.t>300*864e5,e=g.p[g.p.length-1],path=pathOf(g.p),from=hr?'24 hours ago':dayShort(a.t,yr);
+  VL={l:l,p:g.p,hr:hr};
+  return '<div class="vl"><div class="vlc" id="vl-c" role="img" aria-label="Total value from '+esc(from)+', '+esc(money(a.v,S.disp,true))+', to now, '+esc(money(tot,S.disp,true))+'. Lowest '+esc(money(g.mn,S.disp,true))+', highest '+esc(money(g.mx,S.disp,true))+'">'
    +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="'+path+'L100 100L0 100Z"/><path class="ln" d="'+path+'"/></svg>'
    +'<i class="dot" style="left:'+e[0]+'%;top:'+e[1].toFixed(2)+'%"></i><i class="cur" hidden></i></div>'
-   +'<div class="vlx"><span>'+esc(dayShort(a.t,yr))+'</span><span>Low '+money(g.mn,S.disp,true)+' · High '+money(g.mx,S.disp,true)+'</span><span>Today</span></div></div>';
+   +'<div class="vlx"><span>'+esc(from)+'</span><span>Now</span></div>'+seg+'</div>';
 }
+/* touching the line shows that day in place of the total */
 function setupLine(){
   var keep=null;
   function at(e){
     var c=e.target.closest&&e.target.closest('#vl-c');if(!c||!VL)return;
     var r=c.getBoundingClientRect(),x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),b=0;
     VL.p.forEach(function(p,i){if(Math.abs(p[0]-x)<Math.abs(VL.p[b][0]-x))b=i});
-    var t=$('#vl-t'),k=$('.cur',c),d=$('.dot',c);if(!t)return;
-    if(keep===null){keep=t.innerHTML;t.style.minHeight=t.offsetHeight+'px'}
-    t.innerHTML='<b class="ink">'+money(VL.l[b].v,S.disp)+'</b><small>'+esc(b===VL.l.length-1?'Now':dayShort(VL.l[b].t,true))+'</small>';
+    var g=$('#vl-b'),t=$('#vl-t'),k=$('.cur',c),d=$('.dot',c);if(!g||!t)return;
+    if(keep===null){keep=[g.innerHTML,t.innerHTML,t.className];t.style.minHeight=t.offsetHeight+'px'}
+    g.innerHTML=money(VL.l[b].v,S.disp);t.className='day';t.innerHTML='<span>'+esc(b===VL.l.length-1?'Now':VL.hr?when(new Date(VL.l[b].t).toISOString()):dayShort(VL.l[b].t,true))+'</span>';
     k.hidden=false;k.style.left=VL.p[b][0]+'%';d.style.left=VL.p[b][0]+'%';d.style.top=VL.p[b][1]+'%';
   }
   function off(){
-    if(keep===null)return;var t=$('#vl-t'),c=$('#vl-c');if(t&&c&&VL){t.innerHTML=keep;$('.cur',c).hidden=true;var z=VL.p[VL.p.length-1];$('.dot',c).style.left=z[0]+'%';$('.dot',c).style.top=z[1]+'%'}
+    if(keep===null)return;var g=$('#vl-b'),t=$('#vl-t'),c=$('#vl-c');
+    /* a refresh in between has already drawn the page again */
+    if(g&&t&&c&&VL&&!$('.cur',c).hidden){g.innerHTML=keep[0];t.innerHTML=keep[1];t.className=keep[2];t.style.minHeight='';$('.cur',c).hidden=true;var z=VL.p[VL.p.length-1];$('.dot',c).style.left=z[0]+'%';$('.dot',c).style.top=z[1]+'%'}
     keep=null;
   }
   var v=$('#view');v.addEventListener('pointerdown',at);v.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||keep!==null)at(e)});
   ['pointerup','pointercancel','pointerleave'].forEach(function(n){v.addEventListener(n,off)});
   v.addEventListener('pointerout',function(e){if(e.pointerType==='mouse'&&e.target.closest&&e.target.closest('#vl-c')&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#vl-c')))off()});
-}
-function dayLine(o){
-  if(!o.n)return S.chgBusy?'<div class="day mut">Checking the past 24 hours…</div>':'';
-  var u=o.sum>=0;
-  return '<div class="day '+(u?'up':'dn')+'"><b>'+(u?'▲':'▼')+' '+signed(o.sum,S.disp)+' ('+pct(o.prior>0?o.sum/o.prior*100:0)+')</b> <span>past 24 hours'+(o.n<o.rows.length?', '+o.n+' of '+o.rows.length+' assets':'')+'</span></div>';
 }
 function moversHTML(o){
   var l=o.rows.filter(function(r){return fin(r.c)&&Math.abs(r.c)>=0.005}).sort(function(a,b){return b.c-a.c}),up=l.filter(function(r){return r.c>0}).slice(0,3),dn=l.filter(function(r){return r.c<0}).reverse().slice(0,3);
@@ -1295,7 +1320,7 @@ function weekNote(sts){
   sts.forEach(function(st){
     var map=(S.psnaps||{})[st.p.id]||{},b=null,now=conv(st.total,st.cur,'USD');if(now===null)return;
     Object.keys(map).forEach(function(k){var n=Math.round((today-keyTime(k))/864e5);if(n>=6&&n<=8&&(!b||Math.abs(n-7)<Math.abs(b.n-7)))b={n:n,v:map[k]}});
-    if(b&&b.v>0)l.push({nm:st.p.name,c:(now-b.v)/b.v*100});
+    if(b&&b.v>0){var f=conv(flowSince([st.p],keyOf(today-b.n*864e5+432e5)),S.disp,'USD')||0;l.push({nm:st.p.name,c:(now-b.v-f)/(b.v+Math.max(0,f))*100})}
   });
   if(!l.length)return '';
   l.sort(function(a,b){return Math.abs(b.c)-Math.abs(a.c)});
@@ -1327,32 +1352,41 @@ function notesHTML(sts,tot){
 function sparkHTML(st){
   var l=series((S.psnaps||{})[st.p.id],30,conv(st.total,st.cur,S.disp)||0);if(l.length<2)return '';
   var g=linePts(l,10),d=l[l.length-1].v-l[0].v,u=d>=0,n=Math.round((l[l.length-1].t-l[0].t)/864e5),path=pathOf(g.p);
-  return '<div class="spk '+(u?'up':'dn')+'"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="'+path+'L100 100L0 100Z"/><path class="ln" d="'+path+'"/></svg><span>'+pct(l[0].v>0?d/l[0].v*100:0)+'<small>'+(n===1?'1 day':n+' days')+'</small></span></div>';
+  return '<div class="spk '+(u?'up':'dn')+'"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="'+path+'L100 100L0 100Z"/><path class="ln" d="'+path+'"/></svg><span><small>'+(n===1?'1 day':n+' days')+'</small></span></div>';
 }
 var homeChgAt=0;
+/* the two gains on a portfolio card: today and since you bought */
+function cardStats(st,cv){
+  var cc=cv===null?st.cur:S.disp,o=st.p.demo?{n:0}:daySum([st]);
+  function cell(l,v,p,none){
+    if(p===null)return '<div><small>'+l+'</small><span class="mut">'+none+'</span></div>';
+    var u=p>=0;return '<div><small>'+l+'</small><span class="'+(u?'up':'dn')+'">'+(u?'▲':'▼')+' '+(simple()||v===null?pct(p):signed(v,cc,Math.abs(v)>=100)+' ('+(p>=0?'+':'−')+Math.abs(p).toFixed(1)+'%)')+'</span></div>';
+  }
+  return '<div class="cst">'+(st.p.demo?'':cell('24h',cv===null?null:o.sum,o.n&&o.prior>0?o.sum/o.prior*100:null,S.chgBusy?'…':'No data'))
+   +cell('All time',st.pnl===null?null:(cv===null?st.pnl:conv(st.pnl,st.cur,S.disp)),st.pnl===null||st.pnlPct===null?null:st.pnlPct,'No buy price')+'</div>';
+}
 function viewHome(){
   var sts=docs().map(pstats),demo=isDemo();
   if(!S.ready&&!sts.length)return loading();
   var ag=aggregate(sts),tot=ag.total,o=demo?{n:0,rows:[]}:daySum(sts);
-  if(!demo&&!ag.missing.length)recSnap(tot,sts);
+  var line=!demo&&!ag.missing.length;
+  if(line){recSnap(tot,sts);recIntr(tot)}
+  var l=line?rangeLine(tot,o):[];
   if(!demo&&(OFFLINE||S.mcp)&&!window.STRATA_NOCHG&&Date.now()-homeChgAt>18e4){homeChgAt=Date.now();setTimeout(function(){refreshChg()},0)}
   var h='<div class="cols"><section class="side"><div class="hero"><div class="lbl">Total value'+(demo?' <span class="tag">Sample</span>':'')+'</div>'
-   +'<div class="big">'+money(tot,S.disp)+'</div>'
-   +dayLine(o)
+   +'<div class="big" id="vl-b">'+money(tot,S.disp)+'</div>'
+   +headLine(ag,sts,o,l,line?S.vr:'all')
    +curSwitch()
    +(ag.missing.length?'<p class="sub warn">Not counted yet: '+esc(ag.missing.join(', '))+'. <button type="button" class="link" data-act="money">Add the exchange rate</button> to include '+(ag.missing.length>1?'them':'it')+'.</p>':'')
-   +(demo||ag.missing.length?'':valueLine(tot))
-   +'<div class="chips">'+pnlChipsBase(ag.hasP?ag.pnl:null,ag.hasP?ag.basis:null,ag.hasP&&ag.basis>0?ag.pnl/ag.basis*100:null,function(v,s){return s?signed(v,S.disp):money(v,S.disp)}).replace('P&amp;L ','All-time P&amp;L ')+realChip(sts.map(function(x){return x.p}))+'</div>'
+   +(line?valueLine(tot,l):'')
    +priceBar()+'</div></section>';
   h+='<section class="main">'+(demo?demoBanner():'')+(simple()||demo?'':moversHTML(o));
   h+='<div class="sech"><h2>Portfolios</h2><small>'+plural(sts.length,'portfolio')+' · '+plural(assetN(sts),'asset')+'</small></div><div class="list">'
    +sts.map(function(st){
      var cv=conv(st.total,st.cur,S.disp),t=cv===null?st.total:cv,share=(cv!==null&&tot>0)?cv/tot*100:null;
      var cm={};st.hs.forEach(function(x){var v=conv(+x.value||0,st.cur,S.disp);cm[x.cls]=(cm[x.cls]||0)+(v===null?+x.value||0:v)});
-     var cc=cv===null?st.cur:S.disp,pn='';
-     if(st.pnl!==null&&st.pnlPct!==null){var u=st.pnl>=0;var pa=simple()?null:(cv===null?st.pnl:conv(st.pnl,st.cur,S.disp));pn='<span class="'+(u?'up':'dn')+'">'+(u?'▲':'▼')+' '+(pa!==null&&pa!==undefined?signed(pa,cc,true)+' ('+pct(st.pnlPct)+')':pct(st.pnlPct))+'</span>'}
      return '<a class="prow" href="#'+esc(st.p.id)+'" data-view="'+esc(st.p.id)+'"><div class="r1"><span class="sym"><b>'+esc(st.p.name)+'</b></span><span class="val">'+m(st.total,st.cur)+'</span></div>'
-      +'<div class="r2"><span>'+plural(assetN([st]),'asset')+(simple()?'':(share!==null?' · '+share.toFixed(0)+'% of total':'')+(st.cur!==S.disp?' · '+esc(st.cur):''))+'</span>'+pn+'</div>'
+      +'<div class="r2"><span>'+plural(assetN([st]),'asset')+(simple()?'':(share!==null?' · '+share.toFixed(0)+'% of total':'')+(st.cur!==S.disp?' · '+esc(st.cur):''))+'</span></div>'+cardStats(st,cv)
       +(simple()?'':((demo?'':sparkHTML(st))||miniBar(classList(cm),t)))+'</a>';
    }).join('')+'</div>';
   if(!simple()&&!demo)h+=notesHTML(sts,tot);
@@ -2988,7 +3022,7 @@ document.addEventListener('click',function(e){
   else if(a==='ui'){var to=t.dataset.to;S.ui=(to==='simple'||to==='adv')?to:(simple()?'adv':'simple');savePrefs();render()}
   else if(a==='tab'){var tb=t.dataset.tab;if(tb==='home'||tb==='assets'||tb==='me'){S.tab=tb;S.view='all';S.cls=null;if(tb==='assets')setTimeout(function(){refreshChg()},0);try{history.replaceState(null,'','#all')}catch(x){}render();try{window.scrollTo(0,0)}catch(x){}}}
   else if(a==='plus')openSheet({kind:'plus'});
-  else if(a==='vr'){if(VRS[t.dataset.to]){S.vr=t.dataset.to;lsSet();render()}}
+  else if(a==='vr'){if(t.dataset.to in VRS){S.vr=t.dataset.to;lsSet();render()}}
   else if(a==='mv'){var mvt=t.dataset.to;if(mvt==='all'||mvt==='gain'||mvt==='loss'){S.mv=mvt;render();if(S.hper==='24h')refreshChg()}}
   else if(a==='hper'){var ht=t.dataset.to;if(ht==='24h'||ht==='all'){S.hper=ht;render();if(ht==='24h')refreshChg()}}
   else if(a==='cls-all'){S.cls=null;render()}
@@ -3210,7 +3244,7 @@ function start(){
     if(typeof cache.group==='boolean')S.group=cache.group;
     if(cache.ui==='simple'||cache.ui==='adv')S.ui=cache.ui;
     mergeSnaps(cache.snaps);mergePsnaps(cache.psnaps);
-    if(VRS[cache.vr])S.vr=cache.vr;
+    if(cache.vr in VRS)S.vr=cache.vr;if(Array.isArray(cache.intr))S.intr=cache.intr.slice(-150);
     if(cache.chg&&typeof cache.chg==='object'){S.chg=cache.chg;S.chgAt=+cache.chgAt||0}
     if(cache.theme==='light'||cache.theme==='dark'||cache.theme==='auto')S.theme=cache.theme;
     if(cache.chart==='stack'||cache.chart==='donut'||cache.chart==='bars'||CHARTS.indexOf(cache.chart)>=0)S.chart=cache.chart;
