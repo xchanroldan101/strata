@@ -739,7 +739,7 @@ function tradeHTML(){
   return '<p class="hint">'+esc(d.name)+(t.acct?' · '+esc(t.acct):'')+' · you hold <b>'+amt(t.have)+' '+esc(t.sym)+'</b></p>'
    +'<div class="fld"><label for="t-q">'+(s?'Units sold':'Units bought')+'</label><input id="t-q" class="in num" inputmode="decimal" autocomplete="off" value="'+esc(t.q)+'">'
    +(s?'<div class="acts">'+[[.25,'25%'],[.5,'50%'],[1,'All']].map(function(o){return '<button type="button" class="btn sm" data-act="t-part" data-f="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div>':'')+'</div>'
-   +'<div class="fld"><label for="t-v">'+(s?'Total received':'Total paid')+' ('+esc(t.cur)+', '+(s?'after':'with')+' fees)</label><input id="t-v" class="in num" inputmode="decimal" autocomplete="off" value="'+esc(t.v)+'"><span class="hint" style="margin:0">'+(t.px?'Filled in from the latest price. Change it to the real amount.':'No price to fill this in from, so type the amount.')+'</span></div>'
+   +'<div class="fld"><label for="t-v">'+(s?'Total received':'Total paid')+' ('+esc(t.cur)+', '+(s?'after':'with')+' fees)</label><input id="t-v" class="in num" inputmode="decimal" autocomplete="off" value="'+esc(t.v)+'"><span class="hint" id="t-h" style="margin:0" aria-live="polite">'+tradeHint()+'</span></div>'
    +'<div class="fld"><label for="t-d">Date</label><input id="t-d" type="date" class="in" max="'+dayKey()+'" value="'+esc(t.d)+'"></div>'
    +(s||ci>=0?'<label class="tck"><input id="t-c" type="checkbox"'+(t.cash?' checked':'')+'><span>'+(s?'Add the money to my '+esc(d.currency)+' cash in '+esc(d.name)+'<small>Leave off if you withdrew it or bought something else.</small>':'Pay from my '+esc(d.currency)+' cash<small>'+m(+d.holdings[ci].amount||0,d.currency)+' available</small>')+'</span></label>':'')
    +'<div class="txsum" id="t-prev" aria-live="polite">'+tradePrev()+'</div>'
@@ -759,24 +759,29 @@ function tradePrev(){
   var n=r10(t.have+q);
   return '<span>'+(c===null?'You will hold':'New average buy price')+'</span><b>'+(c===null?amt(n)+' '+esc(t.sym):px((c+v)/n,t.cur))+'</b>'+(c===null?'<small>What you paid before is not saved, so the average stays unknown.</small>':'<small>'+amt(n)+' '+esc(t.sym)+' held after this</small>');
 }
+function tradeHint(){
+  var t=sheet;
+  if(t.d!==dayKey())return 'Enter the amount you actually '+(t.k==='sell'?'received':'paid')+' on this date. Today\'s price may be different.';
+  return t.px?'Filled in from the latest price. Change it to the real amount.':'No price to fill this in from, so type the amount.';
+}
 function tradeFill(){
   var t=sheet,q=num(t.q);if(t.man||!t.px)return;
-  var c=q!==null&&q>0?conv(t.px*q,S.docs[t.id].currency,t.cur):null,k=Math.pow(10,digits(t.cur));
+  var c=t.d===dayKey()&&q!==null&&q>0?conv(t.px*q,S.docs[t.id].currency,t.cur):null,k=Math.pow(10,digits(t.cur));
   t.v=c===null?'':String(c>=1?Math.round(c*k)/k:sig(c));var e=$('#t-v');if(e)e.value=t.v;
 }
 function tradeInput(el){
   var t=sheet;
   if(el.id==='t-q'){t.q=el.value;tradeFill()}
   else if(el.id==='t-v'){t.v=el.value;t.man=el.value.trim()!==''}
-  else if(el.id==='t-d')t.d=el.value;else if(el.id==='t-c')t.cash=!!el.checked;
+  else if(el.id==='t-d'){t.d=el.value;tradeFill();var th=$('#t-h');if(th)th.innerHTML=tradeHint()}else if(el.id==='t-c')t.cash=!!el.checked;
   var p=$('#t-prev');if(p)p.innerHTML=tradePrev();
 }
 function saveTrade(){
   var t=sheet,d=S.docs[t.id],s=t.k==='sell',q=num(t.q),v=num(t.v);if(!d)return;
   if(q===null||q<=0){setErr('Enter how many units you '+(s?'sold':'bought')+'.');return}
   if(s&&q>t.have*(1+1e-9)){setErr('You hold '+amt(t.have)+', so you cannot sell more than that.');return}
-  if(v===null||v<0){setErr('Enter the total you '+(s?'received':'paid')+'.');return}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(t.d)||t.d>dayKey()||t.d<'1970'){setErr('Pick a date that is not in the future.');return}
+  if(v===null||v<0){setErr('Enter the total you '+(s?'received':'paid')+(t.d!==dayKey()?' on that date':'')+'.');return}
   var dv=conv(v,t.cur,d.currency);if(dv===null){setErr('Add the exchange rate for '+t.cur+' first.');return}
   var nd=trade(d,{k:t.k,sym:t.sym,acct:t.acct,q:q,v:dv,d:t.d,cash:t.cash});
   if(!nd){setErr(t.cash&&!s?'There is not enough '+d.currency+' cash for that.':'Your holdings changed while this was open. Close it and try again.');return}
