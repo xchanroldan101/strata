@@ -393,6 +393,11 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
 .srw{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px 8px 16px;border:0;background:none;color:inherit;text-align:left}.srw+.srw{border-top:1px solid var(--line)}.srw b{flex:1;min-width:0;font-size:15.5px;font-weight:700}.srw .sb{margin:0;font-size:14px}.srw .pi{flex:none;width:21px;height:21px;fill:none;stroke:var(--mute);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.mvb{display:flex;margin:0 -10px 0 -4px}.mvb .ib{color:var(--ink)}.mvb .ib:disabled{opacity:.3}
 .pdel{display:block;width:100%;min-height:48px;margin-top:14px;border:0;background:none;color:var(--dn);font-weight:700;font-size:15px}
 .sheet .list{box-shadow:var(--lift)}
+.anm{display:flex;align-items:center;gap:12px}.anm .in{flex:1;min-width:0}.anm .av{width:44px;height:44px;font-size:18px}
+#a-hl{font-size:15px;font-weight:700}.atls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.atl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:92px;padding:0 6px;border:0;border-radius:16px;background:var(--surface);color:var(--ink);font-weight:700;font-size:15px;box-shadow:var(--lift);transition:opacity .15s}.atl svg{width:26px;height:26px;fill:none;stroke:var(--link);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.atl[aria-disabled],.awd[aria-disabled]{opacity:.45}.awd{width:100%;min-height:52px;border-radius:16px;font-size:16px}
+.vlc .pt{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg);pointer-events:none}
 @media (min-width:900px){.cols{grid-template-columns:392px minmax(0,1fr);gap:36px}}
 @media (max-width:359px){:root{--p:16px}.app{padding-left:16px;padding-right:16px}.prow .rt{min-width:0}.prow{grid-template-columns:minmax(0,1fr) auto}.prow .spk{display:none}.row{padding:10px 12px;gap:9px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -1044,7 +1049,7 @@ function renderTop(){
 }
 function loading(){return '<div class="empty"><div class="pulse"></div><p>Loading your portfolios…</p></div>'}
 function demoBanner(){
-  return '<div class="banner"><span>These are sample portfolios. Add yours and they are replaced.</span><button type="button" class="btn sm pri" data-act="add">Add portfolio</button></div>';
+  return '<div class="banner"><span>These are sample portfolios. Add yours and they are replaced.</span><button type="button" class="btn sm pri" data-act="add">New portfolio</button></div>';
 }
 function noPxNote(){return '<div class="r3 nopx">No live price found'+((S.psample&&!S.psample.live)?', even after a web search':'')+' · showing the value you last saved</div>'}
 function applyTheme(){
@@ -1288,6 +1293,7 @@ function valueLine(tot,l){
   VL={l:l,p:g.p,hr:hr};
   return '<div class="vl"><div class="vlc" id="vl-c" role="img" aria-label="Total value from '+esc(from)+', '+esc(money(a.v,S.disp,true))+', to now, '+esc(money(tot,S.disp,true))+'. Lowest '+esc(money(g.mn,S.disp,true))+', highest '+esc(money(g.mx,S.disp,true))+'">'
    +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="vlg" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="ar" d="'+path+'L100 100L0 100Z"/><path class="ln" d="'+path+'"/></svg>'
+   +(l.length>2&&l.length<=16?g.p.slice(1,-1).map(function(p){return '<i class="pt" style="left:'+p[0].toFixed(2)+'%;top:'+p[1].toFixed(2)+'%"></i>'}).join(''):'')
    +'<i class="dot" style="left:'+e[0]+'%;top:'+e[1].toFixed(2)+'%"></i><i class="cur" hidden></i></div>'
    +(S.vr==='all'?'<div class="vlx"><span>'+esc(from)+'</span><span>Now</span></div>':'')+seg+'</div>';
 }
@@ -1522,7 +1528,7 @@ function setErr(t){var e=$('#sheet-err');if(e)e.textContent=t||''}
 function renderSheet(){
   if(!sheet)return;
   var b=$('#sheet-body'),t=$('#sheet-title'),p=sheet.id?S.docs[sheet.id]:null,nm=p?p.name:'';
-  if(sheet.kind==='add'){t.textContent='Add portfolio';b.innerHTML=addHTML()}
+  if(sheet.kind==='add'){t.textContent='New portfolio';b.innerHTML=addHTML()}
   else if(sheet.kind==='shot'){t.textContent='Update '+nm;b.innerHTML=sheet.step==='pick'?shotPick():sheet.step==='reading'?shotReading():shotReview()}
   else if(sheet.kind==='edit'){t.textContent='Edit '+nm;b.innerHTML=editHTML()}
   else if(sheet.kind==='pset'){t.textContent='Portfolio settings';b.innerHTML=psetHTML(p)}
@@ -1543,20 +1549,30 @@ function addHTML(){
   var cur=sheet.cur||S.disp||'USD',other=sheet.other;
   var code=other?String(sheet.code||'').toUpperCase():cur;
   var showRate=code&&/^[A-Z]{3}$/.test(code)&&needsRate(code);
-  return '<div class="fld"><label for="a-name">Name</label><input id="a-name" class="in" maxlength="40" autocomplete="off" placeholder="For example, Retirement account" value="'+esc(sheet.name||'')+'"></div>'
-   +'<div class="fld"><label for="a-cur">Currency of the values</label><select id="a-cur" class="in">'+currencyOptions(other?'':cur,[S.disp||'USD'])+'<option value="__other"'+(other?' selected':'')+'>Other…</option></select></div>'
+  var nm=String(sheet.name||'').trim(),off=nm?'':' aria-disabled="true"';
+  function tile(next,d,t){return '<button type="button" class="atl" data-act="a-go" data-next="'+next+'"'+off+'><svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'+t+'</button>'}
+  return '<div class="fld"><label for="a-name">Name</label><div class="anm">'+avaNew(nm)+'<input id="a-name" class="in" maxlength="40" autocomplete="off" placeholder="For example, Retirement account" value="'+esc(sheet.name||'')+'"></div></div>'
+   +'<div class="fld"><label for="a-cur">Currency</label><select id="a-cur" class="in">'+currencyOptions(other?'':cur,[S.disp||'USD'])+'<option value="__other"'+(other?' selected':'')+'>Other…</option></select><span class="hint" style="margin:0">The currency your broker or exchange shows</span></div>'
    +(other?'<div class="fld"><label for="a-code">Currency code</label><input id="a-code" class="in num" maxlength="3" autocomplete="off" placeholder="Three letters" value="'+esc(sheet.code||'')+'"></div>':'')
    +(showRate?'<div class="fld"><label for="a-rate">1 US dollar equals how many '+esc(code)+'?</label><div class="two"><input id="a-rate" class="in num" inputmode="decimal" placeholder="Exchange rate" value="'+esc(sheet.rate||'')+'">'+(S.psample?'<button type="button" class="btn" data-act="a-look"'+(sheet.looking?' disabled':'')+'>'+(sheet.looking?'Looking up…':'Look up')+'</button>':'<span></span>')+'</div><span class="hint" style="margin:0">Needed to combine this portfolio with the others. You can add it later.</span></div>':'')
    +'<p class="err" id="sheet-err" role="alert">'+esc(sheet.err||'')+'</p>'
-   +'<div class="acts">'+(S.sample?'<button type="button" class="btn pri" data-act="a-go" data-next="shot">Create and add screenshot</button>':'')
-   +'<button type="button" class="btn'+(S.sample?'':' pri')+'" data-act="a-go" data-next="edit">Create and type holdings</button></div>'
-   +'<p style="margin-top:12px"><button type="button" class="link" data-act="a-go" data-next="none">Create empty portfolio</button></p>';
+   +(S.sample?'<div class="fld" id="a-how" role="group" aria-labelledby="a-hl"><b id="a-hl">How do you want to add holdings?</b><div class="atls">'
+     +tile('shot','<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>','From screenshot')
+     +tile('edit','<path d="M4 20h4L19 9l-4-4L4 16z"/>','Type holdings')+'</div></div>'
+    :'<button type="button" class="btn pri awd" data-act="a-go" data-next="edit"'+off+'>Create</button>');
+}
+/* the circle the new portfolio will get */
+function avaNew(nm){var c=Array.from(nm)[0];return '<span class="av" id="a-av" style="'+(c?'background:'+LGO[plist().length%LGO.length]:'background:var(--raise);color:var(--mute)')+'" aria-hidden="true">'+esc((c||'?').toUpperCase())+'</span>'}
+function addName(v){
+  var nm=v.trim(),o=$('#a-av');sheet.name=v;if(o)o.outerHTML=avaNew(nm);
+  document.querySelectorAll('#sheet-body [data-act="a-go"]').forEach(function(b){if(nm)b.removeAttribute('aria-disabled');else b.setAttribute('aria-disabled','true')});
+  if(nm)setErr('');
 }
 function createPortfolio(next){
   var name=($('#a-name').value||'').trim(),sel=$('#a-cur').value,code=sel==='__other'?(($('#a-code')||{}).value||'').trim().toUpperCase():sel;
   var rateEl=$('#a-rate'),rv=rateEl?num(rateEl.value):null;
   sheet.name=name;sheet.other=sel==='__other';sheet.code=code;sheet.cur=sel==='__other'?sheet.cur:sel;
-  if(!name){setErr('Give the portfolio a name.');return}
+  if(!name){setErr('Give the portfolio a name.');try{$('#a-name').focus()}catch(e){}return}
   if(!/^[A-Z]{3}$/.test(code)){setErr('Enter a three-letter currency code, such as USD.');return}
   try{new Intl.NumberFormat(undefined,{style:'currency',currency:code})}catch(e){setErr(code+' is not a currency code I recognise. Check the letters.');return}
   if(rateEl&&rateEl.value.trim()&&(rv===null||rv<=0)){setErr('The exchange rate must be a number above zero.');return}
@@ -3169,6 +3185,7 @@ $('#sheet-body').addEventListener('keydown',function(e){
 });
 $('#sheet-body').addEventListener('input',function(e){
   var t=e.target;
+  if(t.id==='a-name'&&sheet&&sheet.kind==='add'){addName(t.value);return}
   if(t.id==='p-name'){var ps=$('#sheet [data-act="p-save"]'),pd=sheet&&S.docs[sheet.id];if(ps&&pd)ps.hidden=!t.value.trim()||t.value.trim()===pd.name;return}
   if(sheet&&sheet.kind==='trade'){tradeInput(t);return}
   if(t.id==='s-acct'&&sheet&&sheet.kind==='shot'){sheet.acct=t.value;return}
