@@ -1,7 +1,7 @@
 /* Strata service worker: keeps the app itself on the phone so it opens offline.
    It never touches price requests (other websites) and never stores your portfolios. */
-var CACHE='strata-6bdbbeca3f';
-var SHELL=['./','index.html','privacy.html','manifest.webmanifest','icons/icon-192-v2.png','icons/icon-512-v2.png','icons/icon-maskable-512-v2.png','icons/apple-touch-icon-v2.png'];
+var CACHE='strata-c487f1d92d';
+var SHELL=['./','index.html','privacy.html','manifest.webmanifest','icons/icon-192-v3.png','icons/icon-512-v3.png','icons/icon-maskable-512-v3.png','icons/apple-touch-icon-v3.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}));
 });
@@ -16,6 +16,11 @@ self.addEventListener('fetch',function(e){
   var u=new URL(r.url);
   if(u.origin!==self.location.origin)return;
   var base=new URL('./',self.location).pathname;
+  /* the app's name and icon list: fresh first, so a new icon reaches the phone sooner */
+  if(/manifest\.webmanifest$/.test(u.pathname)){
+    e.respondWith(fetch(r).then(function(res){if(res&&res.ok){var k=res.clone();e.waitUntil(caches.open(CACHE).then(function(c){return c.put(r,k)}))}return res}).catch(function(){return caches.match(r,{ignoreSearch:true}).then(function(h){return h||new Response('',{status:503})})}));
+    return;
+  }
   var nav=r.mode==='navigate'&&(u.pathname===base||u.pathname===base+'index.html');
   e.respondWith(caches.open(CACHE).then(function(c){
     return c.match(nav?'index.html':r,{ignoreSearch:true}).then(function(hit){
