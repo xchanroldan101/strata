@@ -1,7 +1,7 @@
 /* Strata service worker: keeps the app itself on the phone so it opens offline.
    It never touches price requests (other websites) and never stores your portfolios. */
-var CACHE='strata-c487f1d92d';
-var SHELL=['./','index.html','privacy.html','manifest.webmanifest','icons/icon-192-v3.png','icons/icon-512-v3.png','icons/icon-maskable-512-v3.png','icons/apple-touch-icon-v3.png'];
+var CACHE='strata-8c820336da';
+var SHELL=['./','index.html','privacy.html','manifest.webmanifest','icons/icon-192-v4.png','icons/icon-512-v4.png','icons/icon-maskable-512-v4.png','icons/apple-touch-icon-v4.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}));
 });
