@@ -379,6 +379,20 @@ details.how{margin:0 0 12px}details.how summary{cursor:pointer;font-weight:600;c
 .pfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}.pfoot .sb{white-space:normal}.pfoot .btn{flex:none}
 .pbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin-top:10px;padding:10px 14px;border:1.5px dashed var(--mute);border-radius:16px;background:none;color:var(--ink);text-align:left}.pbtn:active{background:var(--raise)}
 .pbtn i{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--raise)}.pbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.pbtn b{display:block;font-weight:700;font-size:16px}
+.chv{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.av{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;color:#10201D;font-weight:800;font-size:16px}.av.avl{width:52px;height:52px;font-size:22px}.av.add{background:var(--raise);color:var(--ink);font-size:20px;font-weight:500}
+.urow{display:flex;align-items:center;gap:8px;padding:12px 14px}.urow.two{flex-wrap:wrap}.urow.two .ut{flex:1 0 calc(100% - 60px)}.urow.two .btn{flex:1;justify-content:center}.urow+.urow{border-top:1px solid var(--line)}.urow .ut{flex:1;min-width:0;margin-left:4px}.urow .btn{display:inline-flex;align-items:center;gap:6px;padding:0 13px;min-height:44px;border:0;background:var(--raise)}.urow .btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.erow{display:block;padding:0;margin:0 0 8px;border:0;border-radius:16px;overflow:clip}.erow.on{overflow:visible}.eh{display:grid;grid-template-columns:38px minmax(0,1fr) auto 18px;gap:11px;align-items:center;width:100%;min-height:62px;padding:10px 12px 10px 14px;border:0;border-radius:16px;background:none;color:inherit;text-align:left}.eh .ico{width:38px;height:38px}.eh .chv{transition:transform .2s}.erow.on .chv{transform:rotate(90deg)}
+.eb{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 14px 14px}.eb[hidden]{display:none}.erow .in{min-height:44px;font-size:15px}.erow label{font-size:12.5px}
+.edt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:-4px 0 8px}.edt .sb{white-space:normal}
+#t-prev:empty,#t-h:empty{display:none}
+.txbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;margin-top:12px;padding:10px 14px 10px 16px;border:0;border-radius:16px;background:var(--surface);color:inherit;text-align:left;box-shadow:var(--lift)}.txbtn b{display:block;font-size:15px}.txbtn small{display:block;color:var(--mute);font-size:13px}
+.bkc .sub{margin:6px 0 0}.bkc .srow small.late{color:var(--link);font-weight:600}.bkb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:12px}.bkb .btn{padding:0 6px;border:0;border-radius:14px;background:var(--raise);font-size:14px}.bkb .btn.pri{background:var(--accent)}
+.phd{display:flex;align-items:center;gap:14px;margin:2px 0 18px}.phd .big{display:block;margin:0;font-size:28px}.phd .sb{font-size:14px}.phd i{font-style:normal;font-weight:500;color:var(--mute)}
+.pnm{display:flex;gap:8px}.pnm .in{flex:1;min-width:0}.pnm .btn{border-radius:14px}.pnm .btn[hidden]{display:none}
+.srw{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px 8px 16px;border:0;background:none;color:inherit;text-align:left}.srw+.srw{border-top:1px solid var(--line)}.srw b{flex:1;min-width:0;font-size:15.5px;font-weight:700}.srw .sb{margin:0;font-size:14px}.srw .pi{flex:none;width:21px;height:21px;fill:none;stroke:var(--mute);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.mvb{display:flex;margin:0 -10px 0 -4px}.mvb .ib{color:var(--ink)}.mvb .ib:disabled{opacity:.3}
+.pdel{display:block;width:100%;min-height:48px;margin-top:14px;border:0;background:none;color:var(--dn);font-weight:700;font-size:15px}
+.sheet .list{box-shadow:var(--lift)}
 @media (min-width:900px){.cols{grid-template-columns:392px minmax(0,1fr);gap:36px}}
 @media (max-width:359px){:root{--p:16px}.app{padding-left:16px;padding-right:16px}.prow .rt{min-width:0}.prow{grid-template-columns:minmax(0,1fr) auto}.prow .spk{display:none}.row{padding:10px 12px;gap:9px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -719,10 +733,10 @@ function reverse(doc,x){
 function dayText(d){var a=String(d).split('-');return new Date(+a[0],+a[1]-1,+a[2]).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
 function txHTML(l,showSym){
   return '<ul class="txl">'+l.map(function(e){
-    var x=e.x,d=e.d,s=x.k==='sell',g=s&&fin(x.c)?x.v-x.c:null,u=g>=0;
+    var x=e.x,d=e.d,s=x.k==='sell',g=s&&fin(x.c)?gn(x.v-x.c,d.currency,x.c>0?(x.v-x.c)/x.c*100:null):null;
     return '<li><div class="txa"><b>'+(s?'Sold ':'Bought ')+amt(x.q)+(showSym?' '+esc(x.sym):'')+'</b><span>'+m(x.v,d.currency)+'</span></div>'
      +'<div class="txb"><span>'+esc(dayText(x.d))+' · '+esc(d.name)+(x.acct?' · '+esc(x.acct):'')+'<br>'+mpx(x.v/x.q,d.currency)+' each</span>'
-     +(s?(g===null?'<span class="mut">Gain unknown</span>':'<span class="'+(u?'up':'dn')+'">'+(u?'▲':'▼')+' '+ms(g,d.currency)+(x.c>0?' ('+pct(g/x.c*100)+')':'')+'</span>'):'')+'</div>'
+     +(s?(g===null?'<span class="mut">Gain unknown</span>':'<span class="'+g.c+'">'+g.t+'</span>'):'')+'</div>'
      +'<button type="button" class="link" data-act="tx-ask" data-id="'+esc(d.id)+'" data-x="'+esc(x.id)+'" aria-label="Undo or remove: '+(s?'sold ':'bought ')+esc(x.sym)+'">Undo or remove</button></li>';
   }).join('')+'</ul>';
 }
@@ -732,7 +746,7 @@ function txList(ds,sym){
 }
 function histLink(ds){
   var n=isDemo()?0:txList(ds).length;
-  return n?'<button type="button" class="pbtn txbtn" data-act="tx-all"><b>Buy and sell history</b><small>'+plural(n,'entry','entries')+'</small></button>':'';
+  return n?'<button type="button" class="txbtn" data-act="tx-all"><span><b>Buy and sell history</b><small>'+plural(n,'entry','entries')+'</small></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>':'';
 }
 function txFind(){var d=S.docs[sheet.ask.id];return d?{d:d,x:txs(d).filter(function(y){return y.id===sheet.ask.x})[0]}:null}
 function askHTML(){
@@ -748,21 +762,21 @@ function histSheet(){
   if(sheet.ask)return askHTML();
   var ds=scopeDocs(),l=txList(ds),r=realSum(ds);
   if(!l.length)return '<p class="hint">Nothing recorded yet. Tap an asset to record a buy or a sale.</p>';
-  return (r.n||r.miss?'<div class="txsum"><span>Realized gain or loss</span><b class="'+(r.v>=0?'up':'dn')+'">'+(r.n?signed(r.v,S.disp):'Unknown')+'</b>'+(r.miss?'<small>'+plural(r.miss,'sale')+' not counted, because what you paid is unknown.</small>':'')+'</div>':'')+txHTML(l,true);
+  return (r.n||r.miss?'<div class="txsum"><span>Realized gain or loss</span><b class="'+(r.v>=0?'up':'dn')+'">'+(r.n?gn(r.v,S.disp,null).t:'Unknown')+'</b>'+(r.miss?'<small>'+plural(r.miss,'sale')+' not counted, because what you paid is unknown.</small>':'')+'</div>':'')+txHTML(l,true);
 }
 function assetHTML(){
   if(sheet.ask)return askHTML();
-  var sym=sheet.sym,h='',ds=scopeDocs();
+  var sym=sheet.sym,h='',ds=scopeDocs(),l=txList(ds,sym),one=sheet.row&&placesOf(sym).length===1;
   ds.forEach(function(d){
     pstats(d).hs.forEach(function(x){
       if(String(x.sym||'').toUpperCase()!==sym)return;
-      var u=x.pnl>=0,at=' data-id="'+esc(d.id)+'" data-acct="'+esc(x.acct||'')+'"';
+      var g=fin(x.cost)&&fin(x.pnl)?gn(x.pnl,d.currency,x.cost>0?x.pnl/x.cost*100:null):null,at=' data-id="'+esc(d.id)+'" data-acct="'+esc(x.acct||'')+'"';
       h+='<div class="pcard"><div class="txa"><b>'+esc(d.name)+(x.acct?' · '+esc(x.acct):'')+'</b><span>'+m(+x.value||0,d.currency)+'</span></div>'
-       +'<div class="txb"><span>'+amt(x.amount)+' units'+(fin(x.avg)?'<br>Avg buy '+mpx(x.avg,d.currency):'')+'</span>'+(fin(x.cost)&&fin(x.pnl)?'<span class="'+(u?'up':'dn')+'">'+(u?'▲':'▼')+' '+ms(x.pnl,d.currency)+(x.cost>0?' ('+pct(x.pnl/x.cost*100)+')':'')+'</span>':'')+'</div>'
+       +'<div class="txb"><span>'+amt(x.amount)+' units'+(fin(x.avg)?'<br>Avg buy '+mpx(x.avg,d.currency):'')+'</span>'+(g?'<span class="'+g.c+'">'+g.t+'</span>':'')+'</div>'
        +(x.cls==='cash'?'<p class="sub">To change cash, use Update, then Add or edit holdings.</p>':'<div class="acts"><button type="button" class="btn sm" data-act="t-buy"'+at+'>Buy more</button>'+(+x.amount>0?'<button type="button" class="btn sm" data-act="t-sell"'+at+'>Sell</button>':'')+'</div>')+'</div>';
     });
   });
-  var l=txList(ds,sym);
+  if(one&&h)return l.length?txHTML(l,false):'<p class="hint">No buys or sales recorded yet. What you hold today is the starting point.</p>';
   return '<div class="plus-sheet">'+(h||'<p class="hint">You no longer hold '+esc(sym)+'.</p>')+'</div><div class="sech" style="margin-top:18px"><h2>History</h2></div>'
    +(l.length?txHTML(l,false):'<p class="hint">No buys or sales recorded yet. What you hold today is the starting point.</p>');
 }
@@ -785,14 +799,14 @@ function tradeHTML(){
 }
 function tradePrev(){
   var t=sheet,q=num(t.q),v=num(t.v),d=S.docs[t.id];
-  if(q===null||q<=0||v===null||v<0)return '<span>Enter the units and the total to see the result.</span>';
+  if(q===null||q<=0||v===null||v<0)return '';
   var c=t.cost===null?null:conv(t.cost,d.currency,t.cur);
   if(t.k==='sell'){
     if(q>t.have*(1+1e-9))return '<span>That is more than the '+amt(t.have)+' you hold.</span>';
     var left='<small>'+(t.have-q<=t.have*1e-9?'You will hold none after this.':amt(r10(t.have-q))+' '+esc(t.sym)+' left')+'</small>';
     if(c===null)return '<span>Gain unknown, because what you paid is not saved.</span>'+left;
     var k=c*Math.min(1,q/t.have),g=v-k,u=g>=0;
-    return '<span>'+(u?'Profit':'Loss')+' on this sale</span><b class="'+(u?'up':'dn')+'">'+signed(g,t.cur)+(k>0?' ('+pct(g/k*100)+')':'')+'</b>'+left;
+    return '<span>'+(u?'Profit':'Loss')+' on this sale</span><b class="'+(u?'up':'dn')+'">'+gn(g,t.cur,k>0?g/k*100:null).t+'</b>'+left;
   }
   var n=r10(t.have+q);
   return '<span>'+(c===null?'You will hold':'New average buy price')+'</span><b>'+(c===null?amt(n)+' '+esc(t.sym):px((c+v)/n,t.cur))+'</b>'+(c===null?'<small>What you paid before is not saved, so the average stays unknown.</small>':'<small>'+amt(n)+' '+esc(t.sym)+' held after this</small>');
@@ -800,7 +814,8 @@ function tradePrev(){
 function tradeHint(){
   var t=sheet;
   if(t.d!==dayKey())return 'Enter the amount you actually '+(t.k==='sell'?'received':'paid')+' on this date. Today\'s price may be different.';
-  return t.px?'Filled in from the latest price. Change it to the real amount.':'No price to fill this in from, so type the amount.';
+  if(!t.px)return 'No price to fill this in from, so type the amount.';
+  return t.v&&!t.man?'Filled in from the latest price. Change it to the real amount.':'';
 }
 function tradeFill(){
   var t=sheet,q=num(t.q);if(t.man||!t.px)return;
@@ -812,7 +827,7 @@ function tradeInput(el){
   if(el.id==='t-q'){t.q=el.value;tradeFill()}
   else if(el.id==='t-v'){t.v=el.value;t.man=el.value.trim()!==''}
   else if(el.id==='t-d'){t.d=el.value;tradeFill();var th=$('#t-h');if(th)th.innerHTML=tradeHint()}else if(el.id==='t-c')t.cash=!!el.checked;
-  var p=$('#t-prev');if(p)p.innerHTML=tradePrev();
+  var p=$('#t-prev');if(p)p.innerHTML=tradePrev();var hn=$('#t-h');if(hn){var ht=tradeHint();if(hn.textContent!==ht)hn.textContent=ht}
 }
 function saveTrade(){
   var t=sheet,d=S.docs[t.id],s=t.k==='sell',q=num(t.q),v=num(t.v);if(!d)return;
@@ -1016,8 +1031,8 @@ function priceNote(){
 function priceCard(){
   var b=priceState();if(!b)return '';
   var auto=canAuto()&&autoOn(),t=b.pi?'From '+when(b.pi.t,auto)+' · '+b.pi.src:b.latest?'Values from '+when(new Date(b.latest).toISOString()):'';
-  return '<div class="card"><div class="srow"><span><b>Prices</b><small>'+esc(t)+(b.pi&&b.pi.note?' <b class="stale" style="display:inline;color:var(--link)">· '+esc(b.pi.note)+'</b>':'')+'</small></span>'
-   +(b.can?(b.busy?'<button type="button" class="btn sm" data-act="pstop">Stop</button>':'<button type="button" class="btn sm" data-act="prices">Refresh prices</button>'):'')+'</div>'+(S.pmsg?'<p class="pmsg" role="status">'+esc(S.pmsg)+'</p>':'')
+  return '<div class="card"><div class="srow"><span><b>Prices</b><small>'+(b.busy?'Refreshing…':esc(t))+(b.pi&&b.pi.note?' <b class="stale" style="display:inline;color:var(--link)">· '+esc(b.pi.note)+'</b>':'')+'</small></span>'
+   +'</div>'+(S.pmsg?'<p class="pmsg" role="status">'+esc(S.pmsg)+'</p>':'')
    +(canAuto()?'<div class="srow"><span><b>Auto refresh prices</b><small>Every '+Math.round(AUTO_MS/1000)+' seconds'+(OFFLINE?'':', uses a little of your Claude usage')+(autoOn()?' · next: <span class="cd">'+esc(cdText())+'</span>':'')+'</small></span><span class="seg" role="group" aria-label="Auto refresh"><button type="button" data-act="auto" data-to="on" aria-pressed="'+(autoOn()?'true':'false')+'">On</button><button type="button" data-act="auto" data-to="off" aria-pressed="'+(autoOn()?'false':'true')+'">Off</button></span></div>':'')+'</div>';
 }
 function renderTop(){
@@ -1041,13 +1056,6 @@ function curCodes(){
   Object.keys(S.fx).forEach(function(c){if(/^[A-Z]{3}$/.test(c)&&rate(c)!==null)used[c]=1});
   return Object.keys(used).sort(function(x,y){return x==='USD'?-1:y==='USD'?1:(x<y?-1:1)});
 }
-function curSwitch(){
-  var cs=curCodes();
-  return '<div class="curs" role="group" aria-label="Show totals in">'+cs.map(function(c){
-    var ok=rate(c)!==null;
-    return '<button type="button" data-act="'+(ok?'setcur':'money')+'" data-cur="'+esc(c)+'" aria-pressed="'+(c===S.disp?'true':'false')+'"'+(ok?'':' title="Add the exchange rate first"')+'>'+esc(c)+'</button>';
-  }).join('')+'<button type="button" class="more" data-act="money" aria-label="Edit currencies" title="Add, edit or remove currencies"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>';
-}
 function viewAll(){
   if(S.tab==='me')return viewMe();
   if(S.tab==='assets')return viewAssets();
@@ -1064,7 +1072,7 @@ function detailHTML(r,tot){
   function c(l,v){return '<div><small>'+l+'</small><b>'+v+'</b></div>'}
   return '<div class="dt">'+(r.cls==='cash'?'':'<div class="dtg">'+c('Average buy',avg===null?'Not saved':mpx(avg,S.disp))+c('Price now',r.amount>0?mpx(r.v/r.amount,S.disp):'–')+c('You paid',r.ck>0?money(r.ck,S.disp,r.ck>=100):'Not saved')+'</div>')
    +'<p class="sb">'+(sh<0.1?'<0.1':sh.toFixed(1))+'% of total'+(nameOf(r)?' · '+esc(nameOf(r)):'')+(n.length?' · '+esc(n.join(', ')):'')+(r.ck>0&&!full?' · Cost known for part of it':'')+(r.cls==='cash'?'. To change cash, tap Update.':'')+'</p>'
-   +'<div class="dtb">'+(r.cls==='cash'?'':'<button type="button" class="btn pri" data-act="r-buy"'+at+'>Buy more</button>'+(r.amount>0?'<button type="button" class="btn" data-act="r-sell"'+at+'>Sell</button>':''))+'<button type="button" class="btn" data-act="asset"'+at+'>'+(r.cls==='cash'?'Details':'History')+'</button></div></div>';
+   +(r.cls==='cash'?'</div>':'<div class="dtb">'+('<button type="button" class="btn pri" data-act="r-buy"'+at+'>Buy more</button>'+(r.amount>0?'<button type="button" class="btn" data-act="r-sell"'+at+'>Sell</button>':''))+'<button type="button" class="btn" data-act="asset"'+at+'>'+'History</button></div></div>');
 }
 function rowOf(r,tot,right){
   return '<div class="row"'+tapRow(r)+'>'+icoHTML(r)+'<div class="rb"><b class="nm">'+esc(r.sym)+'</b><span class="sb">'+(r.amount?amt(r.amount):'')+(r.from.length?(r.amount?' · ':'')+esc(r.from.join(', ')):'')+'</span></div>'
@@ -1218,11 +1226,11 @@ function viewMe(){
   var busy=S.pricing&&!S.pricing.silent;
   var h='<section class="main set"><div class="sech"><h2>Me</h2></div>';
   h+=priceCard();
-  h+='<div class="card"><div class="srow"><span><b>Show totals in</b><small>Used for every total. Tap the pencil for currencies and rates.</small></span></div>'+curSwitch()+'</div>';
+  h+=backupCard();
   h+='<div class="card"><div class="srow"><span><b>View</b><small>'+(simple()?'Just your holdings and totals':'Adds charts, 24h changes, filters and accounts')+'</small></span><span class="seg" role="group" aria-label="View"><button type="button" data-act="ui" data-to="simple" aria-pressed="'+(simple()?'true':'false')+'">Simple</button><button type="button" data-act="ui" data-to="adv" aria-pressed="'+(simple()?'false':'true')+'">Advanced</button></span></div></div>';
   var off=simple();
-  h+='<div class="card'+(off?' off':'')+'"><div class="srow"><span><b>Chart</b><small>'+(off?'Switch View to Advanced to use charts':'Shown on the Assets pages')+'</small></span></div><div class="cpk" role="group" aria-label="Chart">'+[['stack','Layers','<path d="M3 9l6-3 6 2 6-4M3 14.5l6-3 6 2 6-4M3 20l6-3 6 2 6-4"/>'],['slim','Bar','<rect x="2.5" y="8.5" width="11.5" height="7" rx="2"/><rect x="16.5" y="8.5" width="5" height="7" rx="2"/>'],['donut','Donut','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v5M15 14l4.4 2.4"/>'],['tree','Treemap','<rect x="3" y="4" width="10" height="16" rx="2"/><rect x="15.5" y="4" width="5.5" height="7" rx="1.5"/><rect x="15.5" y="13.5" width="5.5" height="6.5" rx="1.5"/>'],['pnl','Gain/loss','<path d="M12 3v18M12 7.5h8M12 12H6M12 16.5h4"/>'],['none','None','<circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/>']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" data-fk="ch-'+k[0]+'"'+(off?' disabled':'')+' aria-pressed="'+((off?'none':S.chart||'stack')===k[0]?'true':'false')+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+k[2]+'</svg>'+k[1]+'</button>'}).join('')+'</div></div>';
-  h+='<div class="card"><div class="srow"><span><b>Appearance</b><small>Light, dark, or follow your phone</small></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
+  h+='<div class="card'+(off?' off':'')+'"><div class="srow"><span><b>Chart</b>'+(off?'<small>Switch View to Advanced to use charts</small>':'')+'</span></div><div class="cpk" role="group" aria-label="Chart">'+[['stack','Layers','<path d="M3 9l6-3 6 2 6-4M3 14.5l6-3 6 2 6-4M3 20l6-3 6 2 6-4"/>'],['slim','Bar','<rect x="2.5" y="8.5" width="11.5" height="7" rx="2"/><rect x="16.5" y="8.5" width="5" height="7" rx="2"/>'],['donut','Donut','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v5M15 14l4.4 2.4"/>'],['tree','Treemap','<rect x="3" y="4" width="10" height="16" rx="2"/><rect x="15.5" y="4" width="5.5" height="7" rx="1.5"/><rect x="15.5" y="13.5" width="5.5" height="6.5" rx="1.5"/>'],['pnl','Gain/loss','<path d="M12 3v18M12 7.5h8M12 12H6M12 16.5h4"/>'],['none','None','<circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/>']].map(function(k){return '<button type="button" data-act="chart" data-to="'+k[0]+'" data-fk="ch-'+k[0]+'"'+(off?' disabled':'')+' aria-pressed="'+((off?'none':S.chart||'stack')===k[0]?'true':'false')+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+k[2]+'</svg>'+k[1]+'</button>'}).join('')+'</div></div>';
+  h+='<div class="card"><div class="srow"><span><b>Appearance</b></span><span class="seg" role="group" aria-label="Appearance">'+['auto','light','dark'].map(function(k){return '<button type="button" data-act="theme" data-to="'+k+'" aria-pressed="'+((S.theme||'auto')===k?'true':'false')+'">'+({auto:'Auto',light:'Light',dark:'Dark'})[k]+'</button>'}).join('')+'</span></div></div>';
   return h+'</section>';
 }
 var VRS={'1':'24 hours','7':'7 days','30':'30 days','365':'12 months','all':''};
@@ -1430,10 +1438,18 @@ function renderTabs(){
 }
 function plusHTML(){
   var cur=S.view!=='all'?getDoc(S.view):null,l=cur?[cur]:plist(),h='<div class="plus-sheet">';
-  l.slice(0,8).forEach(function(d){
-    h+='<div class="pcard"><div class="pn">'+esc(d.name)+'</div><div class="acts">'+(S.sample?'<button type="button" class="btn sm pri" data-act="shot" data-id="'+esc(d.id)+'">Update from screenshot</button>':'')+'<button type="button" class="btn sm'+(S.sample?'':' pri')+'" data-act="edit" data-id="'+esc(d.id)+'">Add or edit holdings</button></div></div>';
-  });
+  if(l.length)h+='<div class="list">'+l.map(function(d,i){
+    var n=esc(d.name),at=' data-id="'+esc(d.id)+'"';
+    return '<div class="urow'+(S.sample?' two':'')+'">'+avatar(d)+'<span class="ut"><b class="nm">'+n+'</b><span class="sb">'+plural(assetN([pstats(d)]),'asset')+'</span></span>'
+     +(S.sample?'<button type="button" class="btn sm" data-act="shot"'+at+' aria-label="Update '+n+' from a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Screenshot</button>':'')
+     +'<button type="button" class="btn sm" data-act="edit"'+at+' aria-label="Add or edit holdings in '+n+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'+(S.sample?'Edit':'Add or edit')+'</button></div>';
+  }).join('')+'</div>';
   return h+'<button type="button" class="pbtn" data-act="add"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><b>New portfolio</b></button></div>';
+}
+/* a coloured initial, the same everywhere for one portfolio */
+function avatar(d,big){
+  var i=plist().map(function(x){return x.id}).indexOf(d.id);
+  return '<span class="av'+(big?' avl':'')+'" style="background:'+LGO[(i<0?0:i)%LGO.length]+'" aria-hidden="true">'+esc((Array.from(String(d.name||'?').trim())[0]||'?').toUpperCase())+'</span>';
 }
 function renderNav(){
   var n=$('#navs'),list=docs(),h='';
@@ -1463,7 +1479,6 @@ function installNote(){
 function pwaOn(){return !!document.querySelector('link[rel="manifest"]')&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))}
 function footer(){
   if(OFFLINE)return (S.note?'<p class="warn" role="status">'+esc(S.note)+'</p>':'')+installNote()
-   +'<p>'+(isInstalled()?'Your portfolios are saved on this phone only.':'Your portfolios are saved in this browser only.')+' <button type="button" class="link" data-act="export">Export a backup</button> · <button type="button" class="link" data-act="import">Import a backup</button></p>'
    +'<details class="how"'+(S.howOpen?' open':'')+'><summary>How prices work</summary><p>Refresh prices asks Hyperliquid, OKX, Binance, MEXC and CoinGecko for public crypto prices, quoted in USDT or USDC and treated as US dollars, and a public service for exchange rates. Gold (XAU) and silver (XAG) come from Hyperliquid\'s 24/7 markets, then Binance\'s, priced per troy ounce, and so do oil and any US stock that either lists. Whatever they do not list goes through Strata\'s own small price relay, which sees only the tickers: it reads the Philippine Stock Exchange\'s own website for Philippine stocks, and Yahoo Finance for most funds and stocks on other markets. A coin that is not in the app\'s built-in list is found by its ticker with a CoinGecko search. Only tickers are sent, never your amounts. Anything else keeps the values you last typed. Philippine stocks are quoted in pesos and converted at the saved exchange rate, using the last traded price. For a stock on another market, type its Yahoo ticker with the market ending, such as VOD.L. When you type in the Symbol box, what you typed there is sent to CoinGecko (coins) or to the relay (stocks and funds) to suggest matches.</p></details>'
    +lockNote()
    +'<p>Values are for tracking only and are not financial advice, and prices can be late or wrong. Strata does not buy, sell, hold or move any money or crypto. <a class="link" href="privacy.html">Privacy and terms</a></p>';
@@ -1512,7 +1527,7 @@ function renderSheet(){
   else if(sheet.kind==='edit'){t.textContent='Edit '+nm;b.innerHTML=editHTML()}
   else if(sheet.kind==='pset'){t.textContent='Portfolio settings';b.innerHTML=psetHTML(p)}
   else if(sheet.kind==='plus'){t.textContent='Update';b.innerHTML=plusHTML()}
-  else if(sheet.kind==='asset'){t.textContent=sheet.ask?'Undo or remove':sheet.sym;b.innerHTML=assetHTML()}
+  else if(sheet.kind==='asset'){t.textContent=sheet.ask?'Undo or remove':sheet.row&&placesOf(sheet.sym).length===1?sheet.sym+' history':sheet.sym;b.innerHTML=assetHTML()}
   else if(sheet.kind==='hist'){t.textContent=sheet.ask?'Undo or remove':'Buy and sell history';b.innerHTML=histSheet()}
   else if(sheet.kind==='trade'){t.textContent=(sheet.k==='sell'?'Sell ':'Buy ')+sheet.sym;b.innerHTML=tradeHTML()}
   else if(sheet.kind==='money'){t.textContent='Currency and rates';b.innerHTML=moneyHTML()}
@@ -1528,8 +1543,7 @@ function addHTML(){
   var cur=sheet.cur||S.disp||'USD',other=sheet.other;
   var code=other?String(sheet.code||'').toUpperCase():cur;
   var showRate=code&&/^[A-Z]{3}$/.test(code)&&needsRate(code);
-  return '<p class="hint">A portfolio is any account or wallet you track: a brokerage, an exchange, a crypto wallet, a metals vault, a savings account.</p>'
-   +'<div class="fld"><label for="a-name">Name</label><input id="a-name" class="in" maxlength="40" autocomplete="off" placeholder="For example, Retirement account" value="'+esc(sheet.name||'')+'"></div>'
+  return '<div class="fld"><label for="a-name">Name</label><input id="a-name" class="in" maxlength="40" autocomplete="off" placeholder="For example, Retirement account" value="'+esc(sheet.name||'')+'"></div>'
    +'<div class="fld"><label for="a-cur">Currency of the values</label><select id="a-cur" class="in">'+currencyOptions(other?'':cur,[S.disp||'USD'])+'<option value="__other"'+(other?' selected':'')+'>Other…</option></select></div>'
    +(other?'<div class="fld"><label for="a-code">Currency code</label><input id="a-code" class="in num" maxlength="3" autocomplete="off" placeholder="Three letters" value="'+esc(sheet.code||'')+'"></div>':'')
    +(showRate?'<div class="fld"><label for="a-rate">1 US dollar equals how many '+esc(code)+'?</label><div class="two"><input id="a-rate" class="in num" inputmode="decimal" placeholder="Exchange rate" value="'+esc(sheet.rate||'')+'">'+(S.psample?'<button type="button" class="btn" data-act="a-look"'+(sheet.looking?' disabled':'')+'>'+(sheet.looking?'Looking up…':'Look up')+'</button>':'<span></span>')+'</div><span class="hint" style="margin:0">Needed to combine this portfolio with the others. You can add it later.</span></div>':'')
@@ -1607,6 +1621,12 @@ function convertDoc(p,to){
   if(Array.isArray(nd.tx))nd.tx=nd.tx.map(function(x){var o=Object.assign({},x);['v','c','iv'].forEach(function(k){if(fin(o[k]))o[k]=r4(o[k]*r)});return o});
   return nd;
 }
+/* swap places with the neighbour; only the order number of the two changes */
+function movePf(id,by){
+  var l=plist(),i=l.map(function(x){return x.id}).indexOf(id),o=l[i+by];if(i<0||!o)return;
+  var ids=l.map(function(x){return x.id});ids.splice(i,1);ids.splice(i+by,0,id);
+  ids.forEach(function(k,n){var d=S.docs[k];if(d&&d.order!==n+1)saveDoc(k,Object.assign({},clean(d),{order:n+1}))});
+}
 function psetHTML(p){
   if(!p)return '';
   if(sheet.cc)return ccHTML(p);
@@ -1614,12 +1634,18 @@ function psetHTML(p){
     return '<p class="hint">Delete <b>'+esc(p.name)+'</b>? Its '+plural((p.holdings||[]).length,'holding')+' will be removed from Strata'+(txs(p).length?', with its buy and sell history':'')+'. This cannot be undone from here, but you can add the portfolio again from a screenshot.</p>'
      +'<div class="acts"><button type="button" class="btn danger" data-act="p-del-yes" data-id="'+esc(p.id)+'">Delete portfolio</button><button type="button" class="btn" data-act="p-del-no">Keep it</button></div>';
   }
-  return '<div class="fld"><label for="p-name">Name</label><input id="p-name" class="in" maxlength="40" value="'+esc(p.name)+'" autocomplete="off"></div>'
-   +'<div class="fld"><label>Currency</label><div class="ro"><b>'+esc(p.currency)+'</b> · '+esc(curName(p.currency))+'</div>'
-   +'<button type="button" class="btn sm" data-act="p-cc" data-id="'+esc(p.id)+'">Change currency…</button></div>'
+  var st=pstats(p),cv=conv(st.total,p.currency,S.disp),cc=cv===null?p.currency:S.disp,tv=cv===null?st.total:cv,l=plist(),at=l.map(function(x){return x.id}).indexOf(p.id),n=txs(p).length,id=' data-id="'+esc(p.id)+'"';
+  var g=st.pnl===null?null:gn(cv===null?st.pnl:conv(st.pnl,p.currency,S.disp),cc,st.pnlPct);
+  function ic(d){return '<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'}
+  function row(act,d,t,v){return '<button type="button" class="srw" data-act="'+act+'"'+id+'>'+ic(d)+'<b>'+t+'</b><span class="sb">'+v+'</span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>'}
+  return '<div class="phd">'+avatar(p,true)+'<div><b class="big">'+money(tv,cc,tv>=1000)+'</b>'+(g?'<span class="sb '+g.c+'">'+g.t+' <i>all time</i></span>':'')+'</div></div>'
+   +'<div class="fld"><label for="p-name">Name</label><div class="pnm"><input id="p-name" class="in" maxlength="40" value="'+esc(p.name)+'" autocomplete="off"><button type="button" class="btn pri" data-act="p-save"'+id+' hidden>Save</button></div></div>'
    +'<p class="err" id="sheet-err" role="alert"></p>'
-   +'<div class="acts"><button type="button" class="btn pri" data-act="p-save" data-id="'+esc(p.id)+'">Save name</button></div>'
-   +'<div class="danger-zone"><button type="button" class="btn danger" data-act="p-del" data-id="'+esc(p.id)+'">Delete portfolio…</button></div>';
+   +'<div class="list">'+row('edit','<path d="M4 20h4L19 9l-4-4L4 16z"/>','Holdings',plural(assetN([st]),'asset'))
+   +(n?row('p-hist','<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2"/>','Buy and sell history',plural(n,'entry','entries')):'')
+   +row('p-cc','<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2s1.2 1.7 2.8 2 2.8.8 2.8 2-1.2 2-2.8 2c-1.200 0-2.200-.4-2.800-1.200M12 6.300v11.400"/>','Currency',esc(p.currency))
+   +(l.length>1?'<div class="srw">'+ic('<path d="M8 5v14M4.500 8.500L8 5l3.500 3.500M16 19V5M12.500 15.500L16 19l3.500-3.500"/>')+'<b>Order</b><span class="sb">'+(at+1)+' of '+l.length+'</span><span class="mvb"><button type="button" class="ib" data-act="p-mv" data-by="-1"'+id+(at<1?' disabled':'')+' aria-label="Move earlier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="ib" data-act="p-mv" data-by="1"'+id+(at>=l.length-1?' disabled':'')+' aria-label="Move later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></span></div>':'')
+   +'</div><button type="button" class="pdel" data-act="p-del"'+id+'>Delete portfolio</button>';
 }
 
 /* --- currency and rates --- */
@@ -1851,7 +1877,7 @@ function openEdit(id){
     r.v0=r.value;r.c0=r.cost;return r;
   });
   if(!rows.length)rows.push({uid:++uidn,orig:null,acct:'',sym:'',cls:'crypto',amount:'',value:'',cost:''});
-  openSheet({kind:'edit',id:id,rows:rows,cur:ec});
+  openSheet({kind:'edit',id:id,rows:rows,cur:ec,eo:rows.length===1?rows[0].uid:null});
 }
 /* the editor takes values in the currency chosen at the top; they are saved in the portfolio's own currency */
 function edCur(){return (sheet&&sheet.cur)||S.docs[sheet.id].currency}
@@ -1882,7 +1908,8 @@ function switchEdCur(to){
 var SYMPH={crypto:'BTC',stock:'AAPL',fund:'SPY',commodity:'XAU',cash:'USD',other:'Name'};
 function rowHTML(r,cur){
   var u=r.uid;
-  return '<div class="erow" data-uid="'+u+'">'
+  var on=sheet.eo===u;
+  return '<div class="erow'+(on?' on':'')+'" data-uid="'+u+'"><button type="button" class="eh" data-act="e-open" data-uid="'+u+'" aria-expanded="'+on+'">'+ehHTML(r,cur)+'</button><div class="eb"'+(on?'':' hidden')+'>'
    +'<label>Class<select class="in" data-f="cls">'+CLASSES.map(function(c){return '<option value="'+c.id+'"'+(c.id===r.cls?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>'
    +'<div class="cb"><label>Symbol<input class="in num" data-f="sym" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="'+esc(SYMPH[r.cls]||'')+'" value="'+esc(r.sym)+'"></label><ul class="cblist" role="listbox" aria-label="Suggestions" hidden></ul></div>'
    +'<label>Units held<input class="in num" data-f="amount" inputmode="decimal" value="'+esc(r.amount)+'"></label>'
@@ -1890,8 +1917,24 @@ function rowHTML(r,cur){
    +'<p class="pxnote" data-px aria-live="polite"></p>'
    +(simple()?'':'<label class="full">Account (optional)<input class="in" data-f="acct" maxlength="24" autocomplete="off" placeholder="For example the exchange or broker" value="'+esc(r.acct||'')+'"></label>')
    +'<label class="full">Paid in total ('+esc(cur)+', optional)<input class="in num" data-f="cost" inputmode="decimal" placeholder="Used for average buy price and gain" value="'+esc(r.cost)+'"></label>'
-   +'<button type="button" class="btn sm rm" data-act="del" data-uid="'+u+'" aria-label="Remove '+esc(r.sym||'row')+'">Remove</button></div>';
+   +'<button type="button" class="btn sm rm" data-act="del" data-uid="'+u+'" aria-label="Remove '+esc(r.sym||'row')+'">Remove</button></div></div>';
 }
+function ehHTML(r,cur){
+  var sy=cleanSym(r.sym),a=num(r.amount),v=num(r.value),c=r.cost.trim()===''?null:num(r.cost);
+  return (sy?icoHTML({sym:sy,cls:r.cls}):'<span class="av add" aria-hidden="true">+</span>')+'<span class="rb"><b class="nm">'+(sy?esc(sy):'New holding')+'</b><span class="sb">'+(sy?(a===null?'No units yet':amt(a))+(r.acct?' · '+esc(r.acct):''):'Fill in the details')+'</span></span>'
+   +'<span class="rt"><span class="nm val">'+(v===null?'':money(v,cur,v>=100))+'</span><span class="sb">'+(sy&&r.cls!=='cash'?(c===null?'No buy price':'Paid '+money(c,cur,c>=100)):'')+'</span></span><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+}
+function ehUp(r){var b=$('.erow[data-uid="'+r.uid+'"] .eh');if(b)b.innerHTML=ehHTML(r,edCur())}
+function eOpen(uid,keep){
+  var was=sheet.eo;sheet.eo=(was===uid&&!keep)?null:uid;
+  sheet.rows.forEach(function(r){
+    var el=$('.erow[data-uid="'+r.uid+'"]'),on=sheet.eo===r.uid;if(!el)return;
+    if(r.uid===was||on)ehUp(r);
+    el.classList.toggle('on',on);$('.eb',el).hidden=!on;$('.eh',el).setAttribute('aria-expanded',on?'true':'false');
+  });
+}
+/* an error opens the holding it is about */
+function rowErr(r,msg){eOpen(r.uid,true);setErr(msg);var el=$('.erow[data-uid="'+r.uid+'"]');if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'center'})}catch(e){}}
 function dupHTML(){
   var l=sheet.dupAsk.join(', ');
   return '<p class="hint">You already hold <b>'+esc(l)+'</b>. What should the new entry do?</p>'
@@ -1901,13 +1944,14 @@ function dupHTML(){
 }
 function editHTML(){
   if(sheet.dupAsk)return dupHTML();
-  var d=S.docs[sheet.id],cur=edCur(),codes=edCodes(d);
-  return '<p class="hint">Amounts are units held, such as shares, coins or ounces. Values are in '+esc(cur)+(cur!==d.currency?', and are saved in '+esc(d.currency)+' at the saved exchange rate':'')+'.</p>'
-   +(codes.length>1?'<div class="fld"><label for="ed-cur">Enter values in</label><select id="ed-cur" class="in">'+codes.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+esc(c)+' · '+esc(curName(c))+'</option>'}).join('')+'</select></div>':'')+'<div id="rows">'+sheet.rows.map(function(r){return rowHTML(r,cur)}).join('')+'</div>'
+  var d=S.docs[sheet.id],cur=edCur(),codes=edCodes(d),rows=sheet.rows;
+  return '<div class="edt"><span class="sb">'+(rows.length>1?'Tap a holding to change it.':'')+(cur!==d.currency?' Saved in '+esc(d.currency)+'.':'')+'</span>'
+   +(codes.length>1?'<span class="sel"><select id="ed-cur" aria-label="Enter values in">'+codes.map(function(c){return '<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'+DNC+'</span>':'<span class="sb">Values in '+esc(cur)+'</span>')+'</div>'
+   +'<div id="rows">'+sheet.rows.map(function(r){return rowHTML(r,cur)}).join('')+'</div>'
    +'<p class="err" id="sheet-err" role="alert"></p><div class="sticky"><button type="button" class="btn pri" data-act="save-edit">Save</button><button type="button" class="btn" data-act="add-row">Add a holding</button></div>';
 }
 function addRow(){
-  var r={uid:++uidn,orig:null,acct:'',sym:'',cls:'crypto',amount:'',value:'',cost:''};sheet.rows.push(r);
+  var r={uid:++uidn,orig:null,acct:'',sym:'',cls:'crypto',amount:'',value:'',cost:''};sheet.rows.push(r);eOpen(r.uid,true);
   var host=$('#rows');host.insertAdjacentHTML('beforeend',rowHTML(r,edCur()));
   var el=host.lastElementChild;try{el.scrollIntoView({block:'center'})}catch(e){}
   var f=$('[data-f="sym"]',el);if(f)f.focus();
@@ -1922,13 +1966,13 @@ function saveEdit(){
     var r=rows[i];
     if(!r.sym.trim()&&!r.amount.trim()&&!r.value.trim())continue;
     var sym=r.sym.trim().toUpperCase().replace(/[^A-Z0-9.\-]/g,'').slice(0,14),a=num(r.amount),v=num(r.value),c=r.cost.trim()===''?null:num(r.cost);
-    if(!sym){setErr('Row '+(i+1)+' needs a symbol.');return}
+    if(!sym){rowErr(r,'This holding needs a symbol.');return}
     var ac=cleanAcct(r.acct||''),sk=sym+'|'+acctKey(ac);
     if(seen[sk])dups[sk]=sym+(ac?' ('+ac+')':'');
-    if(a===null||a<0){setErr(sym+': units held must be a number, zero or more.');return}
-    if(v===null||v<0){setErr(sym+': value must be a number, zero or more.');return}
-    if(c!==null&&(c<0)){setErr(sym+': amount paid must be zero or more.');return}
-    if(r.cost.trim()!==''&&c===null){setErr(sym+': amount paid must be a number.');return}
+    if(a===null||a<0){rowErr(r,sym+': units held must be a number, zero or more.');return}
+    if(v===null||v<0){rowErr(r,sym+': value must be a number, zero or more.');return}
+    if(c!==null&&(c<0)){rowErr(r,sym+': amount paid must be zero or more.');return}
+    if(r.cost.trim()!==''&&c===null){rowErr(r,sym+': amount paid must be a number.');return}
     seen[sk]=1;
     var dc=S.docs[sheet.id].currency,ec=edCur();
     if(ec!==dc){
@@ -2733,6 +2777,14 @@ function exportBackup(){
 var LOCKK='strata-lock',BKK='strata-bk',BKREF='strata-bkref',BKZ='strata-bkz',LOCK_AFTER=30000,BK_DAYS=14,hiddenAt=0;
 function lsRead(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsWrite(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true}catch(e){return false}}
+function bkTurn(){return !OFFLINE||isDemo()||!plist().length?0:+lsRead(BKK)||-1}
+function backupCard(){
+  if(!OFFLINE)return '';
+  var b=bkTurn(),n=b>0?Math.floor((Date.now()-b)/864e5):0,late=b===-1||n>=BK_DAYS;
+  return '<div class="card bkc"><div class="srow"><span><b>Backup</b><small'+(b&&late?' class="late"':'')+'>'+(b>0?'Last backup: '+esc(when(new Date(b).toISOString())):b?'No backup yet':'Nothing to back up yet')+'</small></span></div>'
+   +'<p class="sub">Your portfolios are saved '+(isInstalled()?'on this phone':'in this browser')+' only. A backup file lets you bring them back if you change phones or clear your data.</p>'
+   +'<div class="bkb">'+(b?'<button type="button" class="btn'+(late?' pri':'')+'" data-act="export">Export a backup</button>':'')+'<button type="button" class="btn" data-act="import">Import a backup</button></div></div>';
+}
 function bkDue(){
   if(!OFFLINE||isDemo()||!plist().length)return false;
   var now=Date.now(),ref=+lsRead(BKK)||+lsRead(BKREF)||0;
@@ -2925,9 +2977,9 @@ document.addEventListener('click',function(e){
   else if(a==='stop'){if(sheet&&sheet.ctl)sheet.ctl.abort()}
   else if(a==='back'){sheet.step='pick';sheet.files=[];renderSheet()}
   else if(a==='acct-pick'&&sheet){sheet.acct=t.dataset.v||'';renderSheet()}
-  else if(a==='save-shot')saveShot();else if(a==='add-row')addRow();else if(a==='del')delRow(t.dataset.uid);
+  else if(a==='save-shot')saveShot();else if(a==='add-row')addRow();else if(a==='e-open')eOpen(+t.dataset.uid);else if(a==='del')delRow(t.dataset.uid);
   else if(a==='save-edit')saveEdit();
-  else if(a==='asset'){if(!isDemo())openSheet({kind:'asset',sym:String(t.dataset.sym||'')})}
+  else if(a==='asset'){if(!isDemo())openSheet({kind:'asset',sym:String(t.dataset.sym||''),row:!!t.closest('.dt')})}
   else if(a==='row'){
     var rs=String(t.dataset.sym||'');S.open=S.open===rs&&!t.dataset.go?null:rs;if(t.dataset.go){S.mv='all';S.cls=null}else S.fk='a-'+rs;render();
     if(t.dataset.go){var re=$$('#view .row').filter(function(x){return x.dataset.sym===rs})[0];if(re&&re.scrollIntoView)re.scrollIntoView({block:'center',behavior:'smooth'})}
@@ -2942,7 +2994,7 @@ document.addEventListener('click',function(e){
   else if((a==='t-buy'||a==='t-sell')&&sheet)openTrade(a==='t-buy'?'buy':'sell',id,t.dataset.acct||'');
   else if(a==='t-part'&&sheet){var tf=+t.dataset.f;sheet.q=String(tf>=1?sheet.have:r10(sheet.have*tf));var tq=sheetField('#t-q');tq.value=sheet.q;tradeInput(tq)}
   else if(a==='t-save'&&sheet)saveTrade();
-  else if(a==='t-x'&&sheet)openSheet({kind:'asset',sym:sheet.sym});
+  else if(a==='t-x'&&sheet){if(placesOf(sheet.sym).length>1)openSheet({kind:'asset',sym:sheet.sym});else closeSheet()}
   else if(a==='tx-ask'&&sheet){sheet.ask={id:id,x:t.dataset.x};renderSheet()}
   else if(a==='tx-back'&&sheet){sheet.ask=null;renderSheet()}
   else if(a==='tx-undo'&&sheet&&sheet.ask)txDrop(true);
@@ -2990,6 +3042,8 @@ document.addEventListener('click',function(e){
     toast(p1.name+' is now in '+to2,'Undo',function(){saveDoc(id,oldDoc)});
   }
   else if(a==='p-del'){sheet.confirm=true;renderSheet()}
+  else if(a==='p-mv'){movePf(id,+t.dataset.by);renderSheet();var mb=$('#sheet [data-by="'+t.dataset.by+'"]')||$('#sheet .x');if(mb&&mb.disabled)mb=$('#sheet .mvb button:not([disabled])');if(mb)try{mb.focus()}catch(x){}}
+  else if(a==='p-hist'){openSheet({kind:'hist',id:id})}
   else if(a==='p-del-no'){sheet.confirm=false;renderSheet()}
   else if(a==='p-del-yes'){
     var gone=S.docs[id];closeSheet();dropDoc(id);
@@ -3115,6 +3169,7 @@ $('#sheet-body').addEventListener('keydown',function(e){
 });
 $('#sheet-body').addEventListener('input',function(e){
   var t=e.target;
+  if(t.id==='p-name'){var ps=$('#sheet [data-act="p-save"]'),pd=sheet&&S.docs[sheet.id];if(ps&&pd)ps.hidden=!t.value.trim()||t.value.trim()===pd.name;return}
   if(sheet&&sheet.kind==='trade'){tradeInput(t);return}
   if(t.id==='s-acct'&&sheet&&sheet.kind==='shot'){sheet.acct=t.value;return}
   if(sheet&&sheet.kind==='edit'&&t.dataset&&t.dataset.f&&t.dataset.f!=='cls'){
